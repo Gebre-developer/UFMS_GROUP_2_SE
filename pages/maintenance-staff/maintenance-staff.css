@@ -1,0 +1,570 @@
+
+/* =========================================
+   UFMS - MAINTENANCE STAFF PAGE
+========================================= */
+
+:root {
+    --staff-primary: #087F8C;
+    --staff-primary-dark: #066773;
+    --staff-background: #F4F7F9;
+    --staff-card: #FFFFFF;
+    --staff-heading: #18343B;
+    --staff-text: #52636A;
+    --staff-muted: #829197;
+    --staff-border: #E3E9EC;
+    --staff-shadow: 0 4px 15px rgba(20, 45, 55, 0.06);
+}
+
+body {
+    background: var(--staff-background);
+}
+
+.staff-page {
+    width: 100%;
+    padding: 24px;
+}
+
+/* =========================================
+   PAGE HEADER
+========================================= */
+
+.staff-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.staff-heading h2 {
+    color: var(--staff-heading);
+    font-size: 25px;
+    margin-bottom: 6px;
+}
+
+.staff-heading p {
+    color: var(--staff-muted);
+    font-size: 14px;
+}
+
+.staff-add-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 9px;
+    background: var(--staff-primary);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.staff-add-button:hover {
+    background: var(--staff-primary-dark);
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   STATISTICS
+========================================= */
+
+.staff-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.staff-stat-card {
+    background: var(--staff-card);
+    padding: 21px;
+    border: 1px solid var(--staff-border);
+    border-radius: 12px;
+    box-shadow: var(--staff-shadow);
+}
+
+.staff-stat-icon {
+    width: 43px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    margin-bottom: 16px;
+}
+
+.staff-stat-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.staff-blue {
+    background: #E9F2FF;
+    color: #3975CF;
+}
+
+.staff-green {
+    background: #E5F7EF;
+    color: #269B68;
+}
+
+.staff-orange {
+    background: #FFF2E5;
+    color: #E58A32;
+}
+
+.staff-purple {
+    background: #F0EBFF;
+    color: #8062C9;
+}
+
+.staff-stat-card h3 {
+    font-size: 28px;
+    color: var(--staff-heading);
+    margin-bottom: 5px;
+}
+
+.staff-stat-card p {
+    color: var(--staff-muted);
+    font-size: 13px;
+}
+
+/* =========================================
+   STAFF CONTENT
+========================================= */
+
+.staff-content {
+    background: var(--staff-card);
+    border: 1px solid var(--staff-border);
+    border-radius: 12px;
+    box-shadow: var(--staff-shadow);
+    overflow: hidden;
+}
+
+.staff-content-header {
+    padding: 22px;
+    border-bottom: 1px solid var(--staff-border);
+}
+
+.staff-content-header h3 {
+    font-size: 18px;
+    color: var(--staff-heading);
+    margin-bottom: 5px;
+}
+
+.staff-content-header p {
+    font-size: 13px;
+    color: var(--staff-muted);
+}
+
+/* =========================================
+   SEARCH AND FILTERS
+========================================= */
+
+.staff-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--staff-border);
+}
+
+.staff-search {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+}
+
+.staff-search svg {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    color: var(--staff-muted);
+}
+
+.staff-search input {
+    width: 100%;
+    height: 43px;
+    padding: 0 13px 0 40px;
+    border: 1px solid var(--staff-border);
+    border-radius: 8px;
+    outline: none;
+    font-size: 13px;
+}
+
+.staff-filter {
+    height: 43px;
+    min-width: 145px;
+    padding: 0 12px;
+    border: 1px solid var(--staff-border);
+    border-radius: 8px;
+    background: white;
+    color: var(--staff-text);
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+}
+
+.staff-search input:focus,
+.staff-filter:focus {
+    border-color: var(--staff-primary);
+}
+
+/* =========================================
+   STAFF TABLE
+========================================= */
+
+.staff-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.staff-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+}
+
+.staff-table th {
+    padding: 15px 18px;
+    background: #F8FAFB;
+    color: var(--staff-muted);
+    font-size: 12px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.staff-table td {
+    padding: 16px 18px;
+    border-top: 1px solid var(--staff-border);
+    color: var(--staff-text);
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+.staff-table tbody tr:hover {
+    background: #FAFCFD;
+}
+
+.staff-member {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 190px;
+}
+
+.staff-avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #E6F2F3;
+    color: var(--staff-primary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.staff-member-name {
+    color: var(--staff-heading);
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.staff-member-id {
+    color: var(--staff-muted);
+    font-size: 11px;
+}
+
+/* =========================================
+   STATUS BADGES
+========================================= */
+
+.staff-status {
+    display: inline-flex;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.staff-available {
+    background: #E5F7EF;
+    color: #269B68;
+}
+
+.staff-assigned {
+    background: #E8F1FF;
+    color: #3572C5;
+}
+
+.staff-unavailable {
+    background: #FCE9E9;
+    color: #C34444;
+}
+
+/* =========================================
+   ACTION BUTTONS
+========================================= */
+
+.staff-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.staff-action-button {
+    width: 33px;
+    height: 33px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--staff-border);
+    border-radius: 7px;
+    background: white;
+    color: var(--staff-text);
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.staff-action-button:hover {
+    background: #E9F6F7;
+    border-color: var(--staff-primary);
+    color: var(--staff-primary);
+}
+
+.staff-action-button.delete:hover {
+    background: #FCE9E9;
+    border-color: #E5AAAA;
+    color: #C34444;
+}
+
+.staff-action-button svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.staff-empty {
+    text-align: center;
+    padding: 45px 20px;
+    color: var(--staff-muted);
+}
+
+.staff-empty svg {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 12px;
+}
+
+.staff-empty h4 {
+    color: var(--staff-heading);
+    margin-bottom: 6px;
+}
+
+/* =========================================
+   MODAL
+========================================= */
+
+.staff-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(14, 35, 42, 0.55);
+}
+
+.staff-modal.show {
+    display: flex;
+}
+
+.staff-modal-box {
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.15);
+}
+
+.staff-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 21px 24px;
+    border-bottom: 1px solid var(--staff-border);
+}
+
+.staff-modal-header h3 {
+    color: var(--staff-heading);
+    font-size: 19px;
+}
+
+.staff-close {
+    border: none;
+    background: transparent;
+    color: var(--staff-muted);
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.staff-form {
+    padding: 24px;
+}
+
+.staff-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+.staff-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.staff-form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.staff-form-group label {
+    color: var(--staff-heading);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.staff-form-group input,
+.staff-form-group select {
+    width: 100%;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid var(--staff-border);
+    border-radius: 8px;
+    outline: none;
+    font-size: 13px;
+    background: white;
+}
+
+.staff-form-group input:focus,
+.staff-form-group select:focus {
+    border-color: var(--staff-primary);
+}
+
+.staff-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.staff-cancel-button,
+.staff-save-button {
+    padding: 11px 17px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.staff-cancel-button {
+    border: 1px solid var(--staff-border);
+    background: white;
+    color: var(--staff-text);
+}
+
+.staff-save-button {
+    border: none;
+    background: var(--staff-primary);
+    color: white;
+}
+
+.staff-save-button:hover {
+    background: var(--staff-primary-dark);
+}
+
+/* =========================================
+   FEEDBACK MESSAGE
+========================================= */
+
+.staff-message {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    z-index: 10000;
+    display: none;
+    padding: 14px 20px;
+    border-radius: 9px;
+    background: #183D39;
+    color: white;
+    font-size: 13px;
+    box-shadow: var(--staff-shadow);
+}
+
+.staff-message.show {
+    display: block;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1000px) {
+    .staff-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .staff-page {
+        padding: 15px;
+    }
+
+    .staff-heading h2 {
+        font-size: 21px;
+    }
+
+    .staff-stats {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .staff-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .staff-search,
+    .staff-filter {
+        width: 100%;
+    }
+
+    .staff-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .staff-form-group.full-width {
+        grid-column: auto;
+    }
+
+    .staff-modal-box {
+        max-height: 95vh;
+    }
+}
