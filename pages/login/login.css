@@ -1,0 +1,193 @@
+/* Login page container */
+.login-container {
+    max-width: 480px;
+    margin: 35px auto;
+    padding: 30px;
+    background: var(--white-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+    box-shadow: var(--card-shadow);
+}
+
+/* Login heading */
+.login-heading {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.login-logo {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-color);
+    color: white;
+    border-radius: 16px;
+}
+
+.login-logo i {
+    width: 32px;
+    height: 32px;
+}
+
+.login-heading h2 {
+    color: var(--heading-color);
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.login-heading p {
+    color: var(--muted-color);
+    font-size: 13px;
+}
+
+/* Form */
+.login-form .form-group {
+    margin-bottom: 20px;
+}
+
+.login-form label {
+    display: block;
+    color: var(--heading-color);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.login-input {
+    position: relative;
+}
+
+.login-input input {
+    width: 100%;
+    padding: 12px 42px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-small);
+    outline: none;
+    font-size: 14px;
+}
+
+.login-input input:focus {
+    border-color: var(--primary-color);
+}
+
+.login-input .input-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted-color);
+    width: 18px;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted-color);
+}
+
+.password-toggle i {
+    width: 18px;
+}
+
+/* Remember me */
+.login-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    font-size: 13px;
+}
+
+.remember-me {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-color);
+}
+
+.remember-me input {
+    accent-color: var(--primary-color);
+}
+
+.forgot-password {
+    color: var(--primary-color);
+    text-decoration: none;
+}
+
+.forgot-password:hover {
+    text-decoration: underline;
+}
+
+/* Login button */
+.login-button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: var(--radius-small);
+    background: var(--primary-color);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.login-button:hover {
+    background: var(--primary-dark);
+}
+
+/* Footer */
+.login-footer {
+    text-align: center;
+    margin-top: 22px;
+    color: var(--muted-color);
+    font-size: 13px;
+}
+
+.login-footer a {
+    color: var(--primary-color);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* Messages */
+.login-message {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: var(--radius-small);
+    font-size: 13px;
+    display: none;
+}
+
+.login-message.error {
+    display: block;
+    background: #ffe8e8;
+    color: #c0392b;
+}
+
+.login-message.success {
+    display: block;
+    background: #e3f6eb;
+    color: #16834c;
+}
+
+/* Responsive */
+@media (max-width: 550px) {
+    .login-container {
+        margin: 20px 10px;
+        padding: 22px;
+    }
+
+    .login-options {
+        align-items: flex-start;
+    }
+}

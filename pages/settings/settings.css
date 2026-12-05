@@ -1,0 +1,160 @@
+/* Main settings layout */
+.settings-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-top: 25px;
+}
+
+.settings-card {
+    background: var(--white-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: var(--card-shadow);
+}
+
+.settings-card h3 {
+    color: var(--heading-color);
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+.settings-description {
+    color: var(--muted-color);
+    font-size: 13px;
+    margin-bottom: 22px;
+}
+
+/* Form fields */
+.settings-card .form-group {
+    margin-bottom: 18px;
+}
+
+.settings-card label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--heading-color);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.settings-card .form-control {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-small);
+    background: var(--white-color);
+    color: var(--text-color);
+    outline: none;
+}
+
+.settings-card .form-control:focus {
+    border-color: var(--primary-color);
+}
+
+/* Setting options */
+.setting-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.setting-option:last-child {
+    border-bottom: none;
+}
+
+.setting-option strong {
+    display: block;
+    color: var(--heading-color);
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.setting-option small {
+    color: var(--muted-color);
+    font-size: 12px;
+}
+
+/* Toggle switch */
+.toggle-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: #ccc;
+    border-radius: 30px;
+    transition: 0.3s;
+}
+
+.toggle-slider::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.3s;
+}
+
+.toggle-switch input:checked+.toggle-slider {
+    background: var(--primary-color);
+}
+
+.toggle-switch input:checked+.toggle-slider::before {
+    transform: translateX(20px);
+}
+
+/* Buttons */
+.settings-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+
+.settings-actions button {
+    cursor: pointer;
+}
+
+/* Message */
+.settings-message {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--primary-color);
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+    .settings-container {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 550px) {
+    .settings-card {
+        padding: 16px;
+    }
+
+    .setting-option {
+        align-items: flex-start;
+    }
+}

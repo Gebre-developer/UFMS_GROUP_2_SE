@@ -8,58 +8,62 @@ function createPageLayout(pageTitle, pageDescription = "") {
     app.innerHTML = `
         <aside class="sidebar" id="sidebar"></aside>
 
-        <header class="top-header">
-            <div class="header-left">
-                <button class="menu-toggle" id="menuToggle">
-                    ☰
-                </button>
+        <div class="main-area">
 
-                <div>
-                    <h3>${pageTitle}</h3>
-                </div>
-            </div>
+            <header class="top-header">
+                <div class="header-left">
+                    <button class="menu-toggle" id="menuToggle">
+                        ☰
+                    </button>
 
-            <div class="header-right">
-                <div class="header-search">
-                    <input
-                        type="search"
-                        id="globalSearch"
-                        placeholder="Search..."
-                    >
-                </div>
-
-                <button class="header-icon"
-                    onclick="window.location.href='../../pages/notifications/notifications.html'">
-                    🔔
-                    <span class="notification-dot"></span>
-                </button>
-
-                <div class="header-profile">
-                    <div class="profile-avatar">A</div>
-
-                    <div class="profile-info">
-                        <strong>Administrator</strong>
-                        <small>System Admin</small>
+                    <div>
+                        <h3>${pageTitle}</h3>
                     </div>
                 </div>
-            </div>
-        </header>
 
-        <main class="main-content">
-            <div class="page-heading">
-                <div>
-                    <h2>${pageTitle}</h2>
-                    <p>${pageDescription}</p>
+                <div class="header-right">
+                    <div class="header-search">
+                        <input
+                            type="search"
+                            id="globalSearch"
+                            placeholder="Search..."
+                        >
+                    </div>
+
+                    <button class="header-icon"
+                        onclick="window.location.href='../../pages/notifications/notifications.html'">
+                        🔔
+                        <span class="notification-dot"></span>
+                    </button>
+
+                    <div class="header-profile">
+                        <div class="profile-avatar">A</div>
+
+                        <div class="profile-info">
+                            <strong>Administrator</strong>
+                            <small>System Admin</small>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </header>
 
-            <div id="page-content"></div>
+            <main class="main-content">
+                <div class="page-heading">
+                    <div>
+                        <h2>${pageTitle}</h2>
+                        <p>${pageDescription}</p>
+                    </div>
+                </div>
+
+                <div id="page-content"></div>
+            </main>
 
             <footer class="main-footer">
                 © ${new Date().getFullYear()} University Facility
                 Maintenance System. All rights reserved.
             </footer>
-        </main>
+
+        </div>
     `;
 
     // Create the navigation after the layout exists

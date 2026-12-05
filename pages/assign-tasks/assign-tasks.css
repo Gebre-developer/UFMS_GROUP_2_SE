@@ -1,0 +1,238 @@
+/* Page layout */
+.assign-container {
+    margin-top: 25px;
+}
+
+/* Statistics */
+.task-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.task-stat-card {
+    background: var(--white-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+    padding: 20px;
+    box-shadow: var(--card-shadow);
+}
+
+.task-stat-card small {
+    display: block;
+    color: var(--muted-color);
+    font-size: 13px;
+}
+
+.task-stat-card h2 {
+    color: var(--heading-color);
+    font-size: 25px;
+    margin-top: 10px;
+}
+
+/* Main sections */
+.assign-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 22px;
+}
+
+.assign-card {
+    background: var(--white-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+    padding: 22px;
+    margin-bottom: 22px;
+    box-shadow: var(--card-shadow);
+}
+
+.assign-card h3 {
+    color: var(--heading-color);
+    font-size: 18px;
+    margin-bottom: 8px;
+}
+
+.assign-description {
+    color: var(--muted-color);
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+/* Form */
+.assign-form .form-group {
+    margin-bottom: 17px;
+}
+
+.assign-form label {
+    display: block;
+    color: var(--heading-color);
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.assign-form .form-control {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-small);
+    background: var(--white-color);
+    outline: none;
+}
+
+.assign-form .form-control:focus {
+    border-color: var(--primary-color);
+}
+
+.assign-form textarea {
+    min-height: 95px;
+    resize: vertical;
+}
+
+.assign-form button {
+    width: 100%;
+    cursor: pointer;
+}
+
+/* Task list */
+.task-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.task-toolbar input,
+.task-toolbar select {
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-small);
+    background: var(--white-color);
+}
+
+.task-toolbar input {
+    flex: 1;
+    min-width: 150px;
+}
+
+/* Table */
+.task-table-wrapper {
+    overflow-x: auto;
+}
+
+.task-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+}
+
+.task-table th,
+.task-table td {
+    text-align: left;
+    padding: 13px 12px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 13px;
+}
+
+.task-table th {
+    color: var(--muted-color);
+    font-weight: 600;
+    background: #f8fafb;
+}
+
+.task-table td {
+    color: var(--text-color);
+}
+
+.task-table td strong {
+    color: var(--heading-color);
+}
+
+/* Status badges */
+.task-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.task-status.assigned {
+    background: #e5f0ff;
+    color: #1768aa;
+}
+
+.task-status.progress {
+    background: #fff2dc;
+    color: #a66a00;
+}
+
+.task-status.completed {
+    background: #e3f6eb;
+    color: #16834c;
+}
+
+/* Priority */
+.task-priority {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.task-priority.high {
+    color: #c0392b;
+}
+
+.task-priority.medium {
+    color: #a66a00;
+}
+
+.task-priority.low {
+    color: #16834c;
+}
+
+/* Actions */
+.task-action {
+    border: none;
+    background: transparent;
+    color: var(--primary-color);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.task-action:hover {
+    text-decoration: underline;
+}
+
+/* Empty state and messages */
+.task-empty {
+    padding: 25px;
+    text-align: center;
+    color: var(--muted-color);
+}
+
+.task-message {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--primary-color);
+}
+
+/* Responsive */
+@media (max-width: 950px) {
+    .assign-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .task-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .assign-card {
+        padding: 16px;
+    }
+}
