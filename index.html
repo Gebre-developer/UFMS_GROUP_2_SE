@@ -1,10 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>UFMS - University Facility Management System</title>
 
     <link rel="stylesheet" href="shared/css/variables.css">
@@ -14,11 +12,42 @@
     <link rel="stylesheet" href="shared/css/header.css">
     <link rel="stylesheet" href="shared/css/sidebar.css">
     <link rel="stylesheet" href="shared/css/footer.css">
+    <link rel="stylesheet" href="shared/css/landing.css">
 </head>
 
 <body>
+    <main class="landing-container">
+        <div class="landing-card">
+            <h1 class="landing-title">University Facility Management System</h1>
+            <p class="landing-subtitle">
+                Streamline campus maintenance requests, track building facilities, and manage staff assignments in one unified portal.
+            </p>
 
-    <h1>University Facility Management System</h1>
+            <div class="primary-actions">
+                <a href="pages/login/login.html" class="btn-link btn-primary">Login to Portal</a>
+                <a href="pages/register/register.html" class="btn-link btn-secondary">Create Account</a>
+                <a href="pages/dashboard/dashboard.html" class="btn-link btn-secondary">Go to Dashboard</a>
+            </div>
 
+            <div class="quick-links-section">
+                <p class="quick-links-title">System Pages</p>
+                <div class="quick-links-grid">
+                    <a href="pages/dashboard/dashboard.html" class="quick-link">Dashboard</a>
+                    <a href="pages/report-problem/report-problem.html" class="quick-link">Report a Problem</a>
+                    <a href="pages/maintenance-requests/maintenance-requests.html" class="quick-link">Maintenance Requests</a>
+                    <a href="pages/request-details/request-details.html" class="quick-link">Request Details</a>
+                    <a href="pages/assign-tasks/assign-tasks.html" class="quick-link">Assign Tasks</a>
+                    <a href="pages/buildings/buildings.html" class="quick-link">Buildings</a>
+                    <a href="pages/maintenance-staff/maintenance-staff.html" class="quick-link">Maintenance Staff</a>
+                    <a href="pages/user-management/user-management.html" class="quick-link">User Management</a>
+                    <a href="pages/notifications/notifications.html" class="quick-link">Notifications</a>
+                    <a href="pages/settings/settings.html" class="quick-link">Settings</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="shared/js/helpers.js"></script>
+    <script src="shared/js/navigation.js"></script>
 </body>
 </html>
