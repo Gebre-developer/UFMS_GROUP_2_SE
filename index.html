@@ -8,44 +8,111 @@
     <link rel="stylesheet" href="shared/css/variables.css">
     <link rel="stylesheet" href="shared/css/reset.css">
     <link rel="stylesheet" href="shared/css/typography.css">
-    <link rel="stylesheet" href="shared/css/components.css">
-    <link rel="stylesheet" href="shared/css/header.css">
-    <link rel="stylesheet" href="shared/css/sidebar.css">
-    <link rel="stylesheet" href="shared/css/footer.css">
     <link rel="stylesheet" href="shared/css/landing.css">
 </head>
-
 <body>
-    <main class="landing-container">
-        <div class="landing-card">
-            <h1 class="landing-title">University Facility Management System</h1>
-            <p class="landing-subtitle">
-                Streamline campus maintenance requests, track building facilities, and manage staff assignments in one unified portal.
-            </p>
 
-            <div class="primary-actions">
-                <a href="pages/login/login.html" class="btn-link btn-primary">Login to Portal</a>
-                <a href="pages/register/register.html" class="btn-link btn-secondary">Create Account</a>
-                <a href="pages/dashboard/dashboard.html" class="btn-link btn-secondary">Go to Dashboard</a>
-            </div>
-
-            <div class="quick-links-section">
-                <p class="quick-links-title">System Pages</p>
-                <div class="quick-links-grid">
-                    <a href="pages/dashboard/dashboard.html" class="quick-link">Dashboard</a>
-                    <a href="pages/report-problem/report-problem.html" class="quick-link">Report a Problem</a>
-                    <a href="pages/maintenance-requests/maintenance-requests.html" class="quick-link">Maintenance Requests</a>
-                    <a href="pages/request-details/request-details.html" class="quick-link">Request Details</a>
-                    <a href="pages/assign-tasks/assign-tasks.html" class="quick-link">Assign Tasks</a>
-                    <a href="pages/buildings/buildings.html" class="quick-link">Buildings</a>
-                    <a href="pages/maintenance-staff/maintenance-staff.html" class="quick-link">Maintenance Staff</a>
-                    <a href="pages/user-management/user-management.html" class="quick-link">User Management</a>
-                    <a href="pages/notifications/notifications.html" class="quick-link">Notifications</a>
-                    <a href="pages/settings/settings.html" class="quick-link">Settings</a>
-                </div>
-            </div>
+    <!-- Top Glass Navbar -->
+    <header class="top-nav">
+        <a href="index.html" class="brand">
+            <div class="brand-icon">🏛️</div>
+            <span>UFMS Portal</span>
+        </a>
+        <div class="nav-actions">
+            <a href="pages/login/login.html" class="btn btn-outline btn-sm">Sign In</a>
+            <a href="pages/register/register.html" class="btn btn-primary btn-sm">Register</a>
         </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="landing-wrapper">
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <div class="hero-badge">⚡ Campus Operations & Maintenance Hub</div>
+            <h1 class="hero-title">University Facility <span>Management System</span></h1>
+            <p class="hero-subtitle">
+                Report campus issues, dispatch maintenance staff, monitor building infrastructure, and track repair progress in real time.
+            </p>
+            <div class="btn-group">
+                <a href="pages/dashboard/dashboard.html" class="btn btn-primary">Open Dashboard →</a>
+                <a href="pages/report-problem/report-problem.html" class="btn btn-outline">Report a Problem</a>
+            </div>
+        </section>
+
+        <!-- System Modules Grid -->
+        <section>
+            <div class="modules-header">
+                <h2>System Pages & Modules</h2>
+                <span>10 Modules Available</span>
+            </div>
+
+            <div class="modules-grid">
+                <a href="pages/dashboard/dashboard.html" class="module-card">
+                    <div class="module-icon">📊</div>
+                    <h3 class="module-title">Dashboard</h3>
+                    <p class="module-desc">Overview of active tickets, facility status, and key performance metrics.</p>
+                </a>
+
+                <a href="pages/report-problem/report-problem.html" class="module-card">
+                    <div class="module-icon">🛠️</div>
+                    <h3 class="module-title">Report a Problem</h3>
+                    <p class="module-desc">Submit new maintenance issues for classrooms, dorms, or labs.</p>
+                </a>
+
+                <a href="pages/maintenance-requests/maintenance-requests.html" class="module-card">
+                    <div class="module-icon">📋</div>
+                    <h3 class="module-title">Maintenance Requests</h3>
+                    <p class="module-desc">Browse, filter, and track all submitted campus repair requests.</p>
+                </a>
+
+                <a href="pages/request-details/request-details.html" class="module-card">
+                    <div class="module-icon">🔍</div>
+                    <h3 class="module-title">Request Details</h3>
+                    <p class="module-desc">Inspect full ticket logs, uploaded photos, and status updates.</p>
+                </a>
+
+                <a href="pages/assign-tasks/assign-tasks.html" class="module-card">
+                    <div class="module-icon">📌</div>
+                    <h3 class="module-title">Assign Tasks</h3>
+                    <p class="module-desc">Dispatch technicians and set priority levels for pending work.</p>
+                </a>
+
+                <a href="pages/buildings/buildings.html" class="module-card">
+                    <div class="module-icon">🏢</div>
+                    <h3 class="module-title">Buildings</h3>
+                    <p class="module-desc">Manage university blocks, floors, rooms, and facility inventory.</p>
+                </a>
+
+                <a href="pages/maintenance-staff/maintenance-staff.html" class="module-card">
+                    <div class="module-icon">👷</div>
+                    <h3 class="module-title">Maintenance Staff</h3>
+                    <p class="module-desc">View technician availability, specialties, and active workloads.</p>
+                </a>
+
+                <a href="pages/user-management/user-management.html" class="module-card">
+                    <div class="module-icon">👥</div>
+                    <h3 class="module-title">User Management</h3>
+                    <p class="module-desc">Control student, staff, and administrator roles and permissions.</p>
+                </a>
+
+                <a href="pages/notifications/notifications.html" class="module-card">
+                    <div class="module-icon">🔔</div>
+                    <h3 class="module-title">Notifications</h3>
+                    <p class="module-desc">Stay updated with real-time alerts on task assignments and fixes.</p>
+                </a>
+
+                <a href="pages/settings/settings.html" class="module-card">
+                    <div class="module-icon">⚙️</div>
+                    <h3 class="module-title">Settings</h3>
+                    <p class="module-desc">Configure system preferences, profile details, and security.</p>
+                </a>
+            </div>
+        </section>
     </main>
+
+    <footer class="landing-footer">
+        &copy; 2026 University Facility Management System (UFMS). All rights reserved.
+    </footer>
 
     <script src="shared/js/helpers.js"></script>
     <script src="shared/js/navigation.js"></script>
