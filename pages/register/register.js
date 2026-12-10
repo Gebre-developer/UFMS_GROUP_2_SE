@@ -1,89 +1,70 @@
+
 // =====================================
 // UFMS REGISTRATION PAGE
 // =====================================
 
 
-// Display registration form
+// Display the registration form
 function displayRegister() {
     const mainContent = document.querySelector(".main-content");
 
     if (!mainContent) {
-        console.error("Main content area was not found.");
+        console.error("Registration content area was not found.");
         return;
     }
 
     mainContent.insertAdjacentHTML("beforeend", `
-
         <div class="register-container">
 
             <div class="register-heading">
-
                 <div class="register-logo">
                     <i data-lucide="user-plus"></i>
                 </div>
 
                 <h2>Create Your Account</h2>
-
                 <p>Register to use university facility services.</p>
-
             </div>
-
 
             <form class="register-form" id="registerForm">
 
-                <!-- Full name -->
                 <div class="form-group full-width">
-
                     <label for="fullName">Full Name</label>
-
                     <input
                         type="text"
                         id="fullName"
                         class="form-control"
                         placeholder="Enter your full name"
+                        autocomplete="name"
                         required
                     >
-
                 </div>
 
-
-                <!-- Email -->
                 <div class="form-group">
-
                     <label for="email">Email Address</label>
-
                     <input
                         type="email"
                         id="email"
                         class="form-control"
                         placeholder="Enter your email"
+                        autocomplete="email"
                         required
                     >
-
                 </div>
 
-
-                <!-- Phone -->
                 <div class="form-group">
-
                     <label for="phone">Phone Number</label>
-
                     <input
                         type="tel"
                         id="phone"
                         class="form-control"
                         placeholder="Enter your phone number"
+                        autocomplete="tel"
                         required
                     >
-
                 </div>
 
-
-                <!-- Department -->
                 <div class="form-group">
-
                     <label for="department">Department</label>
-
                     <input
                         type="text"
                         id="department"
@@ -91,40 +72,28 @@ function displayRegister() {
                         placeholder="Enter your department"
                         required
                     >
-
                 </div>
 
-
-                <!-- Role -->
                 <div class="form-group">
-
                     <label for="role">Account Role</label>
-
                     <select id="role" class="form-control" required>
-
                         <option value="">Select your role</option>
-                        <option value="Student">Student</option>
-                        <option value="Staff">University Staff</option>
-                        <option value="Maintenance Staff">Maintenance Staff</option>
-
+                        <option value="student">Student</option>
+                        <option value="faculty">Faculty Member</option>
                     </select>
-
                 </div>
 
-
-                <!-- Password -->
                 <div class="form-group">
-
                     <label for="password">Password</label>
 
                     <div class="register-password">
-
                         <input
                             type="password"
                             id="password"
                             class="form-control"
                             placeholder="Create a password"
                             minlength="8"
+                            autocomplete="new-password"
                             required
                         >
 
@@ -136,25 +105,20 @@ function displayRegister() {
                         >
                             <i data-lucide="eye"></i>
                         </button>
-
                     </div>
-
                 </div>
 
-
-                <!-- Confirm password -->
                 <div class="form-group">
-
                     <label for="confirmPassword">Confirm Password</label>
 
                     <div class="register-password">
-
                         <input
                             type="password"
                             id="confirmPassword"
                             class="form-control"
                             placeholder="Confirm your password"
                             minlength="8"
+                            autocomplete="new-password"
                             required
                         >
 
@@ -166,15 +130,10 @@ function displayRegister() {
                         >
                             <i data-lucide="eye"></i>
                         </button>
-
                     </div>
-
                 </div>
 
-
-                <!-- Terms -->
                 <div class="full-width terms-section">
-
                     <input
                         type="checkbox"
                         id="terms"
@@ -184,42 +143,33 @@ function displayRegister() {
                     <label for="terms">
                         I agree to the university system's terms and conditions.
                     </label>
-
                 </div>
 
-
-                <!-- Submit -->
                 <div class="full-width">
-
-                    <button type="submit" class="register-button">
+                    <button
+                        type="submit"
+                        class="register-button"
+                        id="registerButton"
+                    >
                         Create Account
                     </button>
-
                 </div>
 
-
-                <!-- Message -->
                 <div
                     class="full-width register-message"
                     id="registerMessage"
                     role="status"
+                    aria-live="polite"
                 ></div>
 
             </form>
 
-
             <div class="register-footer">
-
                 Already have an account?
-
-                <a href="../login/login.html">
-                    Sign in
-                </a>
-
+                <a href="../login/login.html">Sign in</a>
             </div>
 
         </div>
-
     `);
 
     // Initialize icons
@@ -227,17 +177,25 @@ function displayRegister() {
         lucide.createIcons();
     }
 
-    // Form events
-    document.getElementById("registerForm")
-        .addEventListener("submit", handleRegistration);
+    // Get the registration form
+    const registerForm = document.getElementById("registerForm");
 
+    if (!registerForm) {
+        console.error("Registration form was not created.");
+        return;
+    }
+
+    // Listen for form submission
+    registerForm.addEventListener("submit", handleRegistration);
+
+    // Password visibility buttons
     document.getElementById("togglePassword")
-        .addEventListener("click", () => {
+        .addEventListener("click", function () {
             togglePasswordVisibility("password", "togglePassword");
         });
 
     document.getElementById("toggleConfirmPassword")
-        .addEventListener("click", () => {
+        .addEventListener("click", function () {
             togglePasswordVisibility(
                 "confirmPassword",
                 "toggleConfirmPassword"
@@ -246,10 +204,15 @@ function displayRegister() {
 }
 
 
-// Show or hide password
+// =====================================
+// SHOW OR HIDE PASSWORD
+// =====================================
+
 function togglePasswordVisibility(inputId, buttonId) {
     const input = document.getElementById(inputId);
     const button = document.getElementById(buttonId);
+
+    if (!input || !button) return;
 
     const isHidden = input.type === "password";
 
@@ -270,8 +233,11 @@ function togglePasswordVisibility(inputId, buttonId) {
 }
 
 
-// Handle registration
-function handleRegistration(event) {
+// =====================================
+// HANDLE REGISTRATION
+// =====================================
+
+async function handleRegistration(event) {
     event.preventDefault();
 
     const fullName = document.getElementById("fullName").value.trim();
@@ -286,6 +252,54 @@ function handleRegistration(event) {
 
     const terms = document.getElementById("terms").checked;
 
+    const registerButton = document.getElementById("registerButton");
+
+    // Validate full name
+    if (fullName.length < 3) {
+        showRegisterMessage(
+            "Please enter your full name (at least 3 characters).",
+            "error"
+        );
+        return;
+    }
+
+    // Validate email
+    if (!email) {
+        showRegisterMessage(
+            "Please enter your email address.",
+            "error"
+        );
+        return;
+    }
+
+    // Validate phone number
+    if (!phone) {
+        showRegisterMessage(
+            "Please enter your phone number.",
+            "error"
+        );
+        return;
+    }
+
+    // Validate department
+    if (!department) {
+        showRegisterMessage(
+            "Please enter your department.",
+            "error"
+        );
+        return;
+    }
+
+    // Only students and faculty can register publicly
+    if (!["student", "faculty"].includes(role)) {
+        showRegisterMessage(
+            "Please select a valid account role.",
+            "error"
+        );
+        return;
+    }
+
+    // Validate password
     if (password.length < 8) {
         showRegisterMessage(
             "Password must contain at least 8 characters.",
@@ -294,6 +308,7 @@ function handleRegistration(event) {
         return;
     }
 
+    // Confirm password
     if (password !== confirmPassword) {
         showRegisterMessage(
             "Passwords do not match. Please try again.",
@@ -302,6 +317,7 @@ function handleRegistration(event) {
         return;
     }
 
+    // Validate terms
     if (!terms) {
         showRegisterMessage(
             "Please agree to the terms and conditions.",
@@ -310,58 +326,74 @@ function handleRegistration(event) {
         return;
     }
 
-    // Prepare registration data without the password
-    const newUser = {
-        id: Date.now(),
-        fullName,
-        email,
-        phone,
-        department,
-        role,
-        status: "Pending"
-    };
+    // Prevent repeated submissions
+    if (registerButton.disabled) return;
 
-    // Save demo account information
-    const users = JSON.parse(
-        localStorage.getItem("ufmsUsers") || "[]"
-    );
-
-    const emailExists = users.some(
-        user => user.email.toLowerCase() === email.toLowerCase()
-    );
-
-    if (emailExists) {
-        showRegisterMessage(
-            "An account with this email already exists.",
-            "error"
-        );
-        return;
-    }
-
-    users.push(newUser);
-
-    localStorage.setItem(
-        "ufmsUsers",
-        JSON.stringify(users)
-    );
+    registerButton.disabled = true;
+    registerButton.textContent = "Creating Account...";
 
     showRegisterMessage(
-        "Registration submitted successfully. Your account is pending approval.",
+        "Submitting your registration...",
         "success"
     );
 
-    document.getElementById("registerForm").reset();
+    // Prepare data for the backend
+    const registrationData = {
+        full_name: fullName,
+        email: email,
+        phone: phone,
+        department: department,
+        role: role,
+        password: password
+    };
+
+    try {
+        // Send registration data to the backend
+        const result = await registerUser(registrationData);
+
+        showRegisterMessage(
+            result.message ||
+            "Registration submitted successfully. You can sign in after your account is activated.",
+            "success"
+        );
+
+        // Clear the form after successful registration
+        document.getElementById("registerForm").reset();
+
+    } catch (error) {
+        console.error("Registration error:", error);
+
+        showRegisterMessage(
+            error.message ||
+            "Registration failed. Please try again.",
+            "error"
+        );
+
+    } finally {
+        registerButton.disabled = false;
+        registerButton.textContent = "Create Account";
+    }
 }
 
 
-// Display registration message
+// =====================================
+// DISPLAY REGISTRATION MESSAGE
+// =====================================
+
 function showRegisterMessage(message, type) {
     const messageBox = document.getElementById("registerMessage");
 
+    if (!messageBox) return;
+
     messageBox.textContent = message;
-    messageBox.className = `full-width register-message ${type}`;
+
+    messageBox.className =
+        `full-width register-message ${type}`;
 }
 
 
-// Start page
+// =====================================
+// START REGISTRATION PAGE
+// =====================================
+
 displayRegister();

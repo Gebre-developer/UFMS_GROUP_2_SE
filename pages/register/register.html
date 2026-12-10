@@ -22,24 +22,19 @@
 </head>
 
 <body>
-
-    <div id="app"></div>
+    <div id="app" data-page-title="Register"
+        data-page-description="Create an account to access university facility services." data-page-script="register.js"
+        data-page-layout="auth">
+    </div>
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
-
-    <script>
-        createPageLayout(
-            "Register",
-            "Create an account to access university facility services."
-        );
-    </script>
-
-    <!-- Register JavaScript -->
-    <script src="register.js"></script>
-
+    <script src="../../shared/js/page-loader.js"></script>
 </body>
 
 </html>

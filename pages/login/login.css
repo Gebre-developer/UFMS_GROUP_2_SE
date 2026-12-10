@@ -1,5 +1,10 @@
-/* Login page container */
+/* =====================================
+   UFMS LOGIN PAGE
+===================================== */
+
+/* Login container */
 .login-container {
+    width: 100%;
     max-width: 480px;
     margin: 35px auto;
     padding: 30px;
@@ -9,7 +14,10 @@
     box-shadow: var(--card-shadow);
 }
 
-/* Login heading */
+/* =====================================
+   LOGIN HEADING
+===================================== */
+
 .login-heading {
     text-align: center;
     margin-bottom: 28px;
@@ -23,7 +31,7 @@
     align-items: center;
     justify-content: center;
     background: var(--primary-color);
-    color: white;
+    color: #ffffff;
     border-radius: 16px;
 }
 
@@ -41,9 +49,13 @@
 .login-heading p {
     color: var(--muted-color);
     font-size: 13px;
+    line-height: 1.6;
 }
 
-/* Form */
+/* =====================================
+   LOGIN FORM
+===================================== */
+
 .login-form .form-group {
     margin-bottom: 20px;
 }
@@ -58,19 +70,29 @@
 
 .login-input {
     position: relative;
+    width: 100%;
 }
 
 .login-input input {
     width: 100%;
+    min-height: 44px;
     padding: 12px 42px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-small);
     outline: none;
     font-size: 14px;
+    color: var(--text-color);
+    background: var(--white-color);
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .login-input input:focus {
     border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(8, 127, 140, 0.12);
+}
+
+.login-input input::placeholder {
+    color: var(--muted-color);
 }
 
 .login-input .input-icon {
@@ -80,24 +102,41 @@
     transform: translateY(-50%);
     color: var(--muted-color);
     width: 18px;
+    height: 18px;
 }
+
+/* =====================================
+   PASSWORD VISIBILITY
+===================================== */
 
 .password-toggle {
     position: absolute;
     right: 12px;
     top: 50%;
     transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: none;
     border: none;
     cursor: pointer;
     color: var(--muted-color);
+    padding: 4px;
+}
+
+.password-toggle:hover {
+    color: var(--primary-color);
 }
 
 .password-toggle i {
     width: 18px;
+    height: 18px;
 }
 
-/* Remember me */
+/* =====================================
+   REMEMBER ME AND FORGOT PASSWORD
+===================================== */
+
 .login-options {
     display: flex;
     justify-content: space-between;
@@ -116,6 +155,7 @@
 
 .remember-me input {
     accent-color: var(--primary-color);
+    cursor: pointer;
 }
 
 .forgot-password {
@@ -127,25 +167,69 @@
     text-decoration: underline;
 }
 
-/* Login button */
+/* =====================================
+   LOGIN BUTTON
+===================================== */
+
 .login-button {
     width: 100%;
+    min-height: 46px;
     padding: 13px;
     border: none;
     border-radius: var(--radius-small);
     background: var(--primary-color);
-    color: white;
+    color: #ffffff;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: 0.2s;
+    transition: background 0.2s, transform 0.2s;
 }
 
 .login-button:hover {
     background: var(--primary-dark);
 }
 
-/* Footer */
+.login-button:active {
+    transform: scale(0.99);
+}
+
+.login-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =====================================
+   LOGIN MESSAGES
+===================================== */
+
+.login-message {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: var(--radius-small);
+    font-size: 13px;
+    line-height: 1.5;
+    display: none;
+}
+
+.login-message.error {
+    display: block;
+    background: #ffe8e8;
+    color: #c0392b;
+    border: 1px solid #f5c6c6;
+}
+
+.login-message.success {
+    display: block;
+    background: #e3f6eb;
+    color: #16834c;
+    border: 1px solid #bce5cd;
+}
+
+/* =====================================
+   LOGIN FOOTER
+===================================== */
+
 .login-footer {
     text-align: center;
     margin-top: 22px;
@@ -159,35 +243,32 @@
     text-decoration: none;
 }
 
-/* Messages */
-.login-message {
-    margin-top: 15px;
-    padding: 10px;
-    border-radius: var(--radius-small);
-    font-size: 13px;
-    display: none;
+.login-footer a:hover {
+    text-decoration: underline;
 }
 
-.login-message.error {
-    display: block;
-    background: #ffe8e8;
-    color: #c0392b;
-}
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
 
-.login-message.success {
-    display: block;
-    background: #e3f6eb;
-    color: #16834c;
-}
-
-/* Responsive */
 @media (max-width: 550px) {
     .login-container {
-        margin: 20px 10px;
+        width: calc(100% - 20px);
+        margin: 20px auto;
         padding: 22px;
     }
 
     .login-options {
         align-items: flex-start;
+    }
+}
+
+@media (max-width: 380px) {
+    .login-container {
+        padding: 17px;
+    }
+
+    .login-options {
+        flex-wrap: wrap;
     }
 }

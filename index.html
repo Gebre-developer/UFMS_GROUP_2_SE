@@ -24,88 +24,45 @@
         </div>
     </header>
 
-    <!-- Main Content -->
+    <!-- Main Hero Section -->
     <main class="landing-wrapper">
-        <!-- Hero Section -->
         <section class="hero-section">
-            <div class="hero-badge">⚡ Campus Operations & Maintenance Hub</div>
+            <div class="hero-badge">🔒 Authorized University Access Only</div>
             <h1 class="hero-title">University Facility <span>Management System</span></h1>
             <p class="hero-subtitle">
-                Report campus issues, dispatch maintenance staff, monitor building infrastructure, and track repair progress in real time.
+                Please sign in with your university credentials or register a new account to report facility issues, track repairs, or manage campus operations.
             </p>
             <div class="btn-group">
-                <a href="pages/dashboard/dashboard.html" class="btn btn-primary">Open Dashboard →</a>
-                <a href="pages/report-problem/report-problem.html" class="btn btn-outline">Report a Problem</a>
+                <a href="pages/login/login.html" class="btn btn-primary">Sign In to Continue →</a>
+                <a href="pages/register/register.html" class="btn btn-outline">Create New Account</a>
             </div>
         </section>
 
-        <!-- System Modules Grid -->
+        <!-- Role-Based Overview (Informational Only - No Direct Access) -->
         <section>
             <div class="modules-header">
-                <h2>System Pages & Modules</h2>
-                <span>10 Modules Available</span>
+                <h2>Portal Access by Role</h2>
+                <span>Authentication Required</span>
             </div>
 
             <div class="modules-grid">
-                <a href="pages/dashboard/dashboard.html" class="module-card">
-                    <div class="module-icon">📊</div>
-                    <h3 class="module-title">Dashboard</h3>
-                    <p class="module-desc">Overview of active tickets, facility status, and key performance metrics.</p>
-                </a>
+                <div class="module-card">
+                    <div class="module-icon">🎓</div>
+                    <h3 class="module-title">Students & Faculty</h3>
+                    <p class="module-desc">Report classroom, lab, or dormitory facility issues and track live repair status.</p>
+                </div>
 
-                <a href="pages/report-problem/report-problem.html" class="module-card">
-                    <div class="module-icon">🛠️</div>
-                    <h3 class="module-title">Report a Problem</h3>
-                    <p class="module-desc">Submit new maintenance issues for classrooms, dorms, or labs.</p>
-                </a>
-
-                <a href="pages/maintenance-requests/maintenance-requests.html" class="module-card">
-                    <div class="module-icon">📋</div>
-                    <h3 class="module-title">Maintenance Requests</h3>
-                    <p class="module-desc">Browse, filter, and track all submitted campus repair requests.</p>
-                </a>
-
-                <a href="pages/request-details/request-details.html" class="module-card">
-                    <div class="module-icon">🔍</div>
-                    <h3 class="module-title">Request Details</h3>
-                    <p class="module-desc">Inspect full ticket logs, uploaded photos, and status updates.</p>
-                </a>
-
-                <a href="pages/assign-tasks/assign-tasks.html" class="module-card">
-                    <div class="module-icon">📌</div>
-                    <h3 class="module-title">Assign Tasks</h3>
-                    <p class="module-desc">Dispatch technicians and set priority levels for pending work.</p>
-                </a>
-
-                <a href="pages/buildings/buildings.html" class="module-card">
-                    <div class="module-icon">🏢</div>
-                    <h3 class="module-title">Buildings</h3>
-                    <p class="module-desc">Manage university blocks, floors, rooms, and facility inventory.</p>
-                </a>
-
-                <a href="pages/maintenance-staff/maintenance-staff.html" class="module-card">
+                <div class="module-card">
                     <div class="module-icon">👷</div>
                     <h3 class="module-title">Maintenance Staff</h3>
-                    <p class="module-desc">View technician availability, specialties, and active workloads.</p>
-                </a>
+                    <p class="module-desc">View assigned work orders, inspect problem details, and update task completion.</p>
+                </div>
 
-                <a href="pages/user-management/user-management.html" class="module-card">
-                    <div class="module-icon">👥</div>
-                    <h3 class="module-title">User Management</h3>
-                    <p class="module-desc">Control student, staff, and administrator roles and permissions.</p>
-                </a>
-
-                <a href="pages/notifications/notifications.html" class="module-card">
-                    <div class="module-icon">🔔</div>
-                    <h3 class="module-title">Notifications</h3>
-                    <p class="module-desc">Stay updated with real-time alerts on task assignments and fixes.</p>
-                </a>
-
-                <a href="pages/settings/settings.html" class="module-card">
-                    <div class="module-icon">⚙️</div>
-                    <h3 class="module-title">Settings</h3>
-                    <p class="module-desc">Configure system preferences, profile details, and security.</p>
-                </a>
+                <div class="module-card">
+                    <div class="module-icon">🛡️</div>
+                    <h3 class="module-title">Facility Administrators</h3>
+                    <p class="module-desc">Manage campus buildings, dispatch technicians, and oversee user permissions.</p>
+                </div>
             </div>
         </section>
     </main>
@@ -114,7 +71,11 @@
         &copy; 2026 University Facility Management System (UFMS). All rights reserved.
     </footer>
 
-    <script src="shared/js/helpers.js"></script>
-    <script src="shared/js/navigation.js"></script>
+    <script>
+        // Automatically forward already logged-in users to their dashboard
+        if (localStorage.getItem('token') || localStorage.getItem('user')) {
+            window.location.href = 'pages/dashboard/dashboard.html';
+        }
+    </script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -27,23 +26,19 @@
 <body>
 
     <!-- Main application container -->
-    <div id="app"></div>
+    <div id="app" data-page-title="Maintenance Requests"
+        data-page-description="View and manage university facility maintenance requests."
+        data-page-script="maintenance-requests.js">
+    </div>
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
-
-    <!-- Create the common page layout -->
-    <script>
-        createPageLayout(
-            "Maintenance Requests",
-            "View and manage university facility maintenance requests."
-        );
-    </script>
-
-    <!-- Page JavaScript -->
-    <script src="maintenance-requests.js"></script>
+    <script src="../../shared/js/page-loader.js"></script>
 
 </body>
 

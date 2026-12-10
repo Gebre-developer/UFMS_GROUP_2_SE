@@ -1,5 +1,10 @@
+/* =====================================
+   UFMS REGISTRATION PAGE
+===================================== */
+
 /* Registration container */
 .register-container {
+    width: 100%;
     max-width: 650px;
     margin: 30px auto;
     padding: 30px;
@@ -9,7 +14,10 @@
     box-shadow: var(--card-shadow);
 }
 
-/* Heading */
+/* =====================================
+   HEADING
+===================================== */
+
 .register-heading {
     text-align: center;
     margin-bottom: 28px;
@@ -23,7 +31,7 @@
     align-items: center;
     justify-content: center;
     background: var(--primary-color);
-    color: white;
+    color: #ffffff;
     border-radius: 15px;
 }
 
@@ -41,9 +49,13 @@
 .register-heading p {
     color: var(--muted-color);
     font-size: 13px;
+    line-height: 1.6;
 }
 
-/* Form layout */
+/* =====================================
+   FORM LAYOUT
+===================================== */
+
 .register-form {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -52,6 +64,7 @@
 
 .register-form .form-group {
     margin-bottom: 0;
+    min-width: 0;
 }
 
 .register-form .full-width {
@@ -68,25 +81,37 @@
 
 .register-form .form-control {
     width: 100%;
+    min-height: 44px;
     padding: 12px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-small);
     outline: none;
     font-size: 14px;
+    color: var(--text-color);
     background: var(--white-color);
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .register-form .form-control:focus {
     border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(8, 127, 140, 0.12);
 }
 
-/* Password field */
+.register-form .form-control::placeholder {
+    color: var(--muted-color);
+}
+
+/* =====================================
+   PASSWORD FIELD
+===================================== */
+
 .register-password {
     position: relative;
+    width: 100%;
 }
 
 .register-password input {
-    padding-right: 42px !important;
+    padding-right: 45px !important;
 }
 
 .password-toggle {
@@ -94,17 +119,29 @@
     right: 12px;
     top: 50%;
     transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: none;
     border: none;
     cursor: pointer;
     color: var(--muted-color);
+    padding: 4px;
+}
+
+.password-toggle:hover {
+    color: var(--primary-color);
 }
 
 .password-toggle i {
     width: 18px;
+    height: 18px;
 }
 
-/* Terms */
+/* =====================================
+   TERMS AND CONDITIONS
+===================================== */
+
 .terms-section {
     display: flex;
     align-items: flex-start;
@@ -116,51 +153,77 @@
 .terms-section input {
     margin-top: 3px;
     accent-color: var(--primary-color);
+    cursor: pointer;
 }
 
-.terms-section a {
-    color: var(--primary-color);
-    text-decoration: none;
+.terms-section label {
+    margin-bottom: 0;
+    font-weight: 400;
+    line-height: 1.5;
 }
 
-/* Submit button */
+/* =====================================
+   REGISTER BUTTON
+===================================== */
+
 .register-button {
     width: 100%;
+    min-height: 46px;
     padding: 13px;
     border: none;
     border-radius: var(--radius-small);
     background: var(--primary-color);
-    color: white;
+    color: #ffffff;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: 0.2s;
+    transition: background 0.2s, transform 0.2s;
 }
 
 .register-button:hover {
     background: var(--primary-dark);
 }
 
-/* Messages */
+.register-button:active {
+    transform: scale(0.99);
+}
+
+.register-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =====================================
+   SUCCESS AND ERROR MESSAGES
+===================================== */
+
 .register-message {
     display: none;
     padding: 11px;
     border-radius: var(--radius-small);
     font-size: 13px;
+    line-height: 1.5;
 }
 
 .register-message.error {
     display: block;
     background: #ffe8e8;
     color: #c0392b;
+    border: 1px solid #f5c6c6;
 }
 
 .register-message.success {
     display: block;
     background: #e3f6eb;
     color: #16834c;
+    border: 1px solid #bce5cd;
 }
 
-/* Footer */
+/* =====================================
+   REGISTER FOOTER
+===================================== */
+
 .register-footer {
     text-align: center;
     margin-top: 22px;
@@ -174,11 +237,19 @@
     text-decoration: none;
 }
 
-/* Responsive */
+.register-footer a:hover {
+    text-decoration: underline;
+}
+
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
+
 @media (max-width: 600px) {
     .register-container {
-        margin: 20px 10px;
+        margin: 20px auto;
         padding: 20px;
+        width: calc(100% - 20px);
     }
 
     .register-form {
@@ -187,5 +258,19 @@
 
     .register-form .full-width {
         grid-column: auto;
+    }
+
+    .register-heading h2 {
+        font-size: 21px;
+    }
+}
+
+@media (max-width: 380px) {
+    .register-container {
+        padding: 16px;
+    }
+
+    .register-form {
+        gap: 15px;
     }
 }

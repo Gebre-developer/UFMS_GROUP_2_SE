@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>UFMS | Login</title>
 
     <!-- Shared styles -->
@@ -18,27 +19,28 @@
     <!-- Login styles -->
     <link rel="stylesheet" href="login.css">
 
+    <!-- Lucide icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
 <body>
 
-    <div id="app"></div>
+    <!-- Public Login Page -->
+    <div id="app" data-page-title="Login" data-page-description="Sign in to access UFMS." data-page-script="login.js"
+        data-page-layout="auth">
+    </div>
+
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
 
-    <script>
-        createPageLayout(
-            "Login",
-            "Sign in to access the University Facility Management System."
-        );
-    </script>
-
-    <!-- Login JavaScript -->
-    <script src="login.js"></script>
+    <!-- Shared Page Loader -->
+    <script src="../../shared/js/page-loader.js"></script>
 
 </body>
 

@@ -57,13 +57,13 @@ const sampleRequests = [
     }
 ];
 
-// Use saved demonstration requests when available.
+// Load saved demonstration requests.
 let maintenanceRequests = getStoredData(
     "ufms_dashboard_requests",
     sampleRequests
 );
 
-// Save initial data for future visits.
+// Save initial demonstration data.
 if (!localStorage.getItem("ufms_dashboard_requests")) {
     saveStoredData(
         "ufms_dashboard_requests",
@@ -71,13 +71,17 @@ if (!localStorage.getItem("ufms_dashboard_requests")) {
     );
 }
 
-// Dashboard statistics
+// Dashboard statistics.
 const dashboardStats = {
     buildings: 24,
     staff: 15
 };
 
-// Create the dashboard interface.
+
+/* ==========================================
+   RENDER DASHBOARD
+========================================== */
+
 function renderDashboard() {
 
     dashboardContent.innerHTML = `
@@ -90,7 +94,9 @@ function renderDashboard() {
 
                 <div class="welcome-content">
 
-                    <h2>Welcome back, Administrator!</h2>
+                    <h2 id="dashboardWelcome">
+                        Welcome back!
+                    </h2>
 
                     <p>
                         Here is an overview of university facilities,
@@ -158,8 +164,7 @@ function renderDashboard() {
                                 Total Requests
                             </div>
 
-                            <div class="stat-number"
-                                 id="totalRequests">
+                            <div class="stat-number" id="totalRequests">
                                 0
                             </div>
 
@@ -182,8 +187,7 @@ function renderDashboard() {
                                 Pending Requests
                             </div>
 
-                            <div class="stat-number"
-                                 id="pendingRequests">
+                            <div class="stat-number" id="pendingRequests">
                                 0
                             </div>
 
@@ -206,8 +210,7 @@ function renderDashboard() {
                                 Completed Requests
                             </div>
 
-                            <div class="stat-number"
-                                 id="completedRequests">
+                            <div class="stat-number" id="completedRequests">
                                 0
                             </div>
 
@@ -250,8 +253,7 @@ function renderDashboard() {
                             Sample monthly maintenance activity
                         </p>
 
-                        <div class="chart-area" id="activityChart">
-                        </div>
+                        <div class="chart-area" id="activityChart"></div>
 
                         <div class="chart-legend">
 
@@ -282,8 +284,7 @@ function renderDashboard() {
 
                         <div class="status-chart-content">
 
-                            <div class="status-donut"
-                                 id="statusDonut">
+                            <div class="status-donut" id="statusDonut">
 
                                 <div class="donut-center">
                                     <strong id="chartTotal">0</strong>
@@ -292,8 +293,7 @@ function renderDashboard() {
 
                             </div>
 
-                            <div class="status-legend"
-                                 id="statusLegend">
+                            <div class="status-legend" id="statusLegend">
                             </div>
 
                         </div>
@@ -343,25 +343,11 @@ function renderDashboard() {
                                     id="statusFilter"
                                     aria-label="Filter by status">
 
-                                <option value="All">
-                                    All Statuses
-                                </option>
-
-                                <option value="Pending">
-                                    Pending
-                                </option>
-
-                                <option value="Assigned">
-                                    Assigned
-                                </option>
-
-                                <option value="In Progress">
-                                    In Progress
-                                </option>
-
-                                <option value="Completed">
-                                    Completed
-                                </option>
+                                <option value="All">All Statuses</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Assigned">Assigned</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
 
                             </select>
 
@@ -385,8 +371,7 @@ function renderDashboard() {
                                 </tr>
                             </thead>
 
-                            <tbody id="requestsTableBody">
-                            </tbody>
+                            <tbody id="requestsTableBody"></tbody>
 
                         </table>
 
@@ -464,7 +449,21 @@ function renderDashboard() {
 
     `;
 
-    // Display the current date.
+
+    // Display logged-in user's name.
+    const currentUser = getCurrentUser();
+
+    const welcomeHeading = document.querySelector(
+        "#dashboardWelcome"
+    );
+
+    if (currentUser && welcomeHeading) {
+        welcomeHeading.textContent =
+            `Welcome back, ${currentUser.name || "User"}!`;
+    }
+
+
+    // Display current date.
     document.querySelector("#currentDate").textContent =
         new Date().toLocaleDateString("en-US", {
             weekday: "long",
@@ -473,12 +472,17 @@ function renderDashboard() {
             day: "numeric"
         });
 
+
     updateDashboardStatistics();
+
     renderActivityChart();
+
     renderStatusChart();
+
     renderRequestsTable();
 
     setupDashboardEvents();
+
 
     // Display Lucide icons.
     if (window.lucide) {
@@ -487,7 +491,10 @@ function renderDashboard() {
 }
 
 
-// Update statistics using actual demonstration records.
+/* ==========================================
+   DASHBOARD STATISTICS
+========================================== */
+
 function updateDashboardStatistics() {
 
     const total = maintenanceRequests.length;
@@ -508,7 +515,10 @@ function updateDashboardStatistics() {
 }
 
 
-// Display monthly activity chart.
+/* ==========================================
+   MONTHLY ACTIVITY CHART
+========================================== */
+
 function renderActivityChart() {
 
     const chart = document.querySelector("#activityChart");
@@ -537,9 +547,7 @@ function renderActivityChart() {
                      title="Pending: ${item.pending}">
                 </div>
 
-                <span class="chart-month">
-                    ${item.month}
-                </span>
+                <span class="chart-month">${item.month}</span>
 
             </div>
         `;
@@ -548,24 +556,18 @@ function renderActivityChart() {
 }
 
 
-// Calculate request status distribution.
+/* ==========================================
+   REQUEST STATUS CHART
+========================================== */
+
 function renderStatusChart() {
 
     const total = maintenanceRequests.length;
 
     const statuses = [
-        {
-            name: "Completed",
-            color: "#16a34a"
-        },
-        {
-            name: "In Progress",
-            color: "#2563eb"
-        },
-        {
-            name: "Pending / Assigned",
-            color: "#f59e0b"
-        }
+        { name: "Completed", color: "#16a34a" },
+        { name: "In Progress", color: "#2563eb" },
+        { name: "Pending / Assigned", color: "#f59e0b" }
     ];
 
     const completed = maintenanceRequests.filter(
@@ -606,8 +608,6 @@ function renderStatusChart() {
     document.querySelector("#statusLegend").innerHTML =
         statuses.map((status, index) => {
 
-            const value = values[index];
-
             return `
                 <div class="status-legend-item">
 
@@ -621,7 +621,7 @@ function renderStatusChart() {
 
                     </span>
 
-                    <strong>${value}</strong>
+                    <strong>${values[index]}</strong>
 
                 </div>
             `;
@@ -630,7 +630,10 @@ function renderStatusChart() {
 }
 
 
-// Display requests in the table.
+/* ==========================================
+   MAINTENANCE REQUEST TABLE
+========================================== */
+
 function renderRequestsTable() {
 
     const tableBody = document.querySelector("#requestsTableBody");
@@ -648,7 +651,9 @@ function renderRequestsTable() {
             request.title,
             request.building,
             request.category
-        ].some(value => value.toLowerCase().includes(searchInput));
+        ].some(value =>
+            String(value).toLowerCase().includes(searchInput)
+        );
 
         const matchesStatus =
             selectedStatus === "All" ||
@@ -687,9 +692,7 @@ function renderRequestsTable() {
                 </td>
 
                 <td>
-                    <span class="request-title">
-                        ${request.title}
-                    </span>
+                    <span class="request-title">${request.title}</span>
                 </td>
 
                 <td>${request.building}</td>
@@ -722,7 +725,10 @@ function renderRequestsTable() {
 }
 
 
-// Add search and filter functionality.
+/* ==========================================
+   DASHBOARD EVENTS
+========================================== */
+
 function setupDashboardEvents() {
 
     const searchInput = document.querySelector("#requestSearch");
@@ -735,5 +741,8 @@ function setupDashboardEvents() {
 }
 
 
-// Start the dashboard.
+/* ==========================================
+   START DASHBOARD
+========================================== */
+
 renderDashboard();

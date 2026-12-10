@@ -4,12 +4,17 @@
    Frontend demonstration version
 ========================================== */
 
-const pageContent = document.querySelector("#page-content");
-
 const STORAGE_KEY = "ufms_buildings";
 
-// Sample university buildings.
-// These records are used until the PHP backend is connected.
+const pageContent = document.querySelector("#page-content");
+
+let buildings = [];
+let selectedImage = "";
+
+
+/* ==========================================
+   1. SAMPLE BUILDING RECORDS
+========================================== */
 
 const sampleBuildings = [
     {
@@ -81,27 +86,38 @@ const sampleBuildings = [
 ];
 
 
-// Load saved buildings or use the sample records.
+/* ==========================================
+   2. LOAD BUILDING RECORDS
+========================================== */
 
 function loadBuildings() {
 
-    const savedBuildings = localStorage.getItem(STORAGE_KEY);
-
-    if (savedBuildings === null) {
-
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(sampleBuildings)
-        );
-
-        return [...sampleBuildings];
-    }
-
     try {
 
-        const buildings = JSON.parse(savedBuildings);
+        const savedBuildings = localStorage.getItem(STORAGE_KEY);
 
-        return Array.isArray(buildings) ? buildings : [];
+        if (savedBuildings === null) {
+
+            const initialBuildings = [...sampleBuildings];
+
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(initialBuildings)
+            );
+
+            return initialBuildings;
+        }
+
+        const parsedBuildings = JSON.parse(savedBuildings);
+
+        if (!Array.isArray(parsedBuildings)) {
+
+            console.warn("Invalid building data. Using sample records.");
+
+            return [...sampleBuildings];
+        }
+
+        return parsedBuildings;
 
     } catch (error) {
 
@@ -112,23 +128,45 @@ function loadBuildings() {
 }
 
 
-let buildings = loadBuildings();
-
-let selectedImage = "";
-
-
-// Save building records.
+/* ==========================================
+   3. SAVE BUILDING RECORDS
+========================================== */
 
 function saveBuildings() {
 
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(buildings)
-    );
+    try {
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(buildings)
+        );
+
+        return true;
+
+    } catch (error) {
+
+        console.error("Could not save building records:", error);
+
+        showBuildingFeedback(
+            "Unable to save buildings. Browser storage may be full.",
+            true
+        );
+
+        return false;
+    }
 }
 
 
-// Escape user-provided text before inserting it into HTML.
+/* ==========================================
+   4. INITIALIZE BUILDING DATA
+========================================== */
+
+buildings = loadBuildings();
+
+
+/* ==========================================
+   5. ESCAPE USER-PROVIDED TEXT
+========================================== */
 
 function escapeBuildingText(value) {
 
@@ -147,17 +185,43 @@ function escapeBuildingText(value) {
 }
 
 
-// Only accept HTTP(S) image URLs or local asset paths.
+/* ==========================================
+   6. VALIDATE IMAGE SOURCE
+========================================== */
 
 function safeImageSource(value) {
 
     const imagePath = String(value || "").trim();
 
-    if (/^https?:\/\/\S+$/i.test(imagePath)) {
+    // Accept Base64 images created by FileReader.
+    if (
+        /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=\s]+$/i.test(imagePath)
+    ) {
         return imagePath;
     }
 
-    if (/^(\.\.\/|\.\/)?shared\/assets\/images\/[a-zA-Z0-9._/-]+$/i.test(imagePath)) {
+    // Accept HTTP and HTTPS image URLs.
+    if (/^https?:\/\/\S+$/i.test(imagePath)) {
+
+        try {
+
+            const parsedURL = new URL(imagePath);
+
+            return ["http:", "https:"].includes(parsedURL.protocol)
+                ? imagePath
+                : "";
+
+        } catch {
+
+            return "";
+        }
+    }
+
+    // Accept local project image paths.
+    if (
+        /^(\.\.\/|\.\/)?shared\/assets\/images\/[a-zA-Z0-9._/-]+$/i.test(imagePath)
+    ) {
+
         return imagePath;
     }
 
@@ -165,9 +229,18 @@ function safeImageSource(value) {
 }
 
 
-// Display the main page.
+/* ==========================================
+   7. RENDER MAIN BUILDINGS PAGE
+========================================== */
 
 function renderBuildingsPage() {
+
+    if (!pageContent) {
+
+        console.error("The #page-content element was not found.");
+
+        return;
+    }
 
     pageContent.innerHTML = `
 
@@ -233,8 +306,11 @@ function renderBuildingsPage() {
                     </p>
                 </div>
 
-                <button class="building-add-button"
-                        id="addBuildingButton">
+                <button
+                    type="button"
+                    class="building-add-button"
+                    id="addBuildingButton"
+                >
 
                     <i data-lucide="plus"></i>
                     Add New Building
@@ -262,13 +338,13 @@ function renderBuildingsPage() {
                 </div>
 
 
-                <select id="buildingStatusFilter"
-                        aria-label="Filter buildings by status">
+                <select
+                    id="buildingStatusFilter"
+                    aria-label="Filter buildings by status"
+                >
 
                     <option value="All">All Statuses</option>
-
                     <option value="Active">Active</option>
-
                     <option value="Maintenance">Under Maintenance</option>
 
                 </select>
@@ -278,9 +354,10 @@ function renderBuildingsPage() {
 
             <!-- Building cards -->
 
-            <section class="buildings-grid"
-                     id="buildingsGrid">
-            </section>
+            <section
+                class="buildings-grid"
+                id="buildingsGrid"
+            ></section>
 
 
             <!-- Add / Edit modal -->
@@ -293,10 +370,12 @@ function renderBuildingsPage() {
 
                         <h3 id="modalTitle">Register New Building</h3>
 
-                        <button type="button"
-                                class="modal-close"
-                                id="closeBuildingModal"
-                                aria-label="Close">
+                        <button
+                            type="button"
+                            class="modal-close"
+                            id="closeBuildingModal"
+                            aria-label="Close"
+                        >
                             &times;
                         </button>
 
@@ -433,10 +512,14 @@ function renderBuildingsPage() {
                                         Maximum size: 2 MB.
                                     </small>
 
-                                    <div class="image-preview"
-                                         id="imagePreview">
+                                    <div
+                                        class="image-preview"
+                                        id="imagePreview"
+                                    >
 
-                                        <span>Image preview will appear here</span>
+                                        <span>
+                                            Image preview will appear here
+                                        </span>
 
                                     </div>
 
@@ -464,20 +547,20 @@ function renderBuildingsPage() {
 
                         <div class="modal-footer">
 
-                            <button type="button"
-                                    class="cancel-button"
-                                    id="cancelBuildingButton">
-
+                            <button
+                                type="button"
+                                class="cancel-button"
+                                id="cancelBuildingButton"
+                            >
                                 Cancel
-
                             </button>
 
-                            <button type="submit"
-                                    class="save-button"
-                                    id="saveBuildingButton">
-
+                            <button
+                                type="submit"
+                                class="save-button"
+                                id="saveBuildingButton"
+                            >
                                 Save Building
-
                             </button>
 
                         </div>
@@ -499,15 +582,40 @@ function renderBuildingsPage() {
 
     setupBuildingEvents();
 
+    refreshBuildingIcons();
+}
+
+
+/* ==========================================
+   8. REFRESH LUCIDE ICONS
+========================================== */
+
+function refreshBuildingIcons() {
+
     if (window.lucide) {
+
         lucide.createIcons();
     }
 }
 
 
-// Update the summary statistics.
+/* ==========================================
+   9. BUILDING SUMMARY STATISTICS
+========================================== */
 
 function renderBuildingSummary() {
+
+    const totalElement = document.querySelector("#totalBuildings");
+
+    const activeElement = document.querySelector("#activeBuildings");
+
+    const maintenanceElement = document.querySelector(
+        "#maintenanceBuildings"
+    );
+
+    if (!totalElement || !activeElement || !maintenanceElement) {
+        return;
+    }
 
     const total = buildings.length;
 
@@ -519,35 +627,46 @@ function renderBuildingSummary() {
         building => building.status === "Maintenance"
     ).length;
 
-    document.querySelector("#totalBuildings").textContent = total;
 
-    document.querySelector("#activeBuildings").textContent = active;
+    totalElement.textContent = total;
 
-    document.querySelector("#maintenanceBuildings").textContent =
-        maintenance;
+    activeElement.textContent = active;
+
+    maintenanceElement.textContent = maintenance;
 }
 
 
-// Display building cards.
+/* ==========================================
+   10. DISPLAY BUILDING CARDS
+========================================== */
 
 function renderBuildingCards() {
 
     const grid = document.querySelector("#buildingsGrid");
 
-    const searchText = document.querySelector("#buildingSearch")
-        .value.trim().toLowerCase();
+    const searchInput = document.querySelector("#buildingSearch");
 
-    const selectedStatus = document.querySelector(
+    const statusFilter = document.querySelector(
         "#buildingStatusFilter"
-    ).value;
+    );
+
+    if (!grid || !searchInput || !statusFilter) {
+        return;
+    }
+
+    const searchText = searchInput.value.trim().toLowerCase();
+
+    const selectedStatus = statusFilter.value;
 
 
     const filteredBuildings = buildings.filter(building => {
 
         const searchableInformation = [
+
             building.name,
             building.code,
             building.location
+
         ].join(" ").toLowerCase();
 
         const matchesSearch =
@@ -581,9 +700,7 @@ function renderBuildingCards() {
 
         `;
 
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+        refreshBuildingIcons();
 
         return;
     }
@@ -593,18 +710,29 @@ function renderBuildingCards() {
 
         const image = safeImageSource(building.image);
 
+        const imageHTML = image
+            ? `
+                <img
+                    src="${escapeBuildingText(image)}"
+                    alt="${escapeBuildingText(building.name)}"
+                    loading="lazy"
+                    data-building-image
+                >
+              `
+            : `
+                <div class="building-image-placeholder">
+                    <i data-lucide="building-2"></i>
+                </div>
+              `;
+
+
         return `
 
             <article class="building-card">
 
                 <div class="building-image">
 
-                    <img
-                        src="${escapeBuildingText(image)}"
-                        alt="${escapeBuildingText(building.name)}"
-                        loading="lazy"
-                        data-building-image
-                    >
+                    ${imageHTML}
 
                     <span class="building-code-badge">
                         ${escapeBuildingText(building.code)}
@@ -658,11 +786,10 @@ function renderBuildingCards() {
 
                     <div class="building-card-footer">
 
-                        <span class="building-status ${
-                            building.status === "Active"
-                                ? "active"
-                                : "maintenance"
-                        }">
+                        <span class="building-status ${building.status === "Active"
+                ? "active"
+                : "maintenance"
+            }">
 
                             ${escapeBuildingText(building.status)}
 
@@ -676,7 +803,8 @@ function renderBuildingCards() {
                                 data-action="edit"
                                 data-id="${Number(building.id)}"
                                 title="Edit building"
-                                aria-label="Edit ${escapeBuildingText(building.name)}">
+                                aria-label="Edit ${escapeBuildingText(building.name)}"
+                            >
 
                                 <i data-lucide="pencil"></i>
 
@@ -689,7 +817,8 @@ function renderBuildingCards() {
                                 data-action="delete"
                                 data-id="${Number(building.id)}"
                                 title="Delete building"
-                                aria-label="Delete ${escapeBuildingText(building.name)}">
+                                aria-label="Delete ${escapeBuildingText(building.name)}"
+                            >
 
                                 <i data-lucide="trash-2"></i>
 
@@ -708,26 +837,31 @@ function renderBuildingCards() {
     }).join("");
 
 
-    // Use a fallback when an external photograph cannot load.
+    // Show a fallback if an external image cannot load.
     grid.querySelectorAll("[data-building-image]").forEach(image => {
 
         image.addEventListener("error", () => {
 
-            image.src =
-                "https://placehold.co/800x450/e2e8f0/475569?text=Building+Image";
+            const placeholder = document.createElement("div");
+
+            placeholder.className = "building-image-placeholder";
+
+            placeholder.textContent = "Building image unavailable";
+
+            image.replaceWith(placeholder);
 
         }, { once: true });
 
     });
 
 
-    if (window.lucide) {
-        lucide.createIcons();
-    }
+    refreshBuildingIcons();
 }
 
 
-// Open the registration form.
+/* ==========================================
+   11. OPEN BUILDING FORM
+========================================== */
 
 function openBuildingModal(building = null) {
 
@@ -735,22 +869,36 @@ function openBuildingModal(building = null) {
 
     const form = document.querySelector("#buildingForm");
 
+    if (!modal || !form) return;
+
     form.reset();
 
-    selectedImage = building ? building.image : "";
+    selectedImage = building
+        ? building.image
+        : "";
+
 
     document.querySelector("#modalTitle").textContent =
-        building ? "Update Building Information" : "Register New Building";
+
+        building
+            ? "Update Building Information"
+            : "Register New Building";
+
 
     document.querySelector("#saveBuildingButton").textContent =
-        building ? "Update Building" : "Save Building";
+
+        building
+            ? "Update Building"
+            : "Save Building";
 
 
     if (building) {
 
-        document.querySelector("#buildingName").value = building.name;
+        document.querySelector("#buildingName").value =
+            building.name;
 
-        document.querySelector("#buildingCode").value = building.code;
+        document.querySelector("#buildingCode").value =
+            building.code;
 
         document.querySelector("#buildingLocation").value =
             building.location;
@@ -784,35 +932,51 @@ function openBuildingModal(building = null) {
 }
 
 
-// Close the form.
+/* ==========================================
+   12. CLOSE BUILDING FORM
+========================================== */
 
 function closeBuildingModal() {
 
-    document.querySelector("#buildingModal").classList.remove("open");
+    const modal = document.querySelector("#buildingModal");
+
+    if (!modal) return;
+
+    modal.classList.remove("open");
 
     document.body.style.overflow = "";
 
 }
 
 
-// Display photograph preview.
+/* ==========================================
+   13. IMAGE PREVIEW
+========================================== */
 
 function showImagePreview(imageSource) {
 
     const preview = document.querySelector("#imagePreview");
 
-    if (imageSource) {
+    if (!preview) return;
+
+    const safeSource = safeImageSource(imageSource);
+
+    if (safeSource) {
 
         const image = document.createElement("img");
 
         image.alt = "Building photograph preview";
 
-        image.src = imageSource;
+        image.src = safeSource;
 
         image.onerror = () => {
-            preview.replaceChildren(
-                document.createTextNode("Image could not be displayed")
-            );
+
+            const message = document.createElement("span");
+
+            message.textContent = "Image could not be displayed";
+
+            preview.replaceChildren(message);
+
         };
 
         preview.replaceChildren(image);
@@ -829,17 +993,22 @@ function showImagePreview(imageSource) {
 }
 
 
-// Handle the selected image.
+/* ==========================================
+   14. HANDLE IMAGE UPLOAD
+========================================== */
 
 function handleImageSelection(file) {
 
     if (!file) return;
 
     const allowedTypes = [
+
         "image/jpeg",
         "image/png",
         "image/webp"
+
     ];
+
 
     if (!allowedTypes.includes(file.type)) {
 
@@ -853,6 +1022,7 @@ function handleImageSelection(file) {
         return;
     }
 
+
     if (file.size > 2 * 1024 * 1024) {
 
         showBuildingFeedback(
@@ -865,30 +1035,61 @@ function handleImageSelection(file) {
         return;
     }
 
+
     const reader = new FileReader();
+
 
     reader.onload = () => {
 
-        selectedImage = reader.result;
+        const imageResult = reader.result;
+
+        if (
+            typeof imageResult !== "string" ||
+            !safeImageSource(imageResult)
+        ) {
+
+            showBuildingFeedback(
+                "The selected image could not be processed.",
+                true
+            );
+
+            return;
+        }
+
+        selectedImage = imageResult;
 
         showImagePreview(selectedImage);
 
     };
 
+
+    reader.onerror = () => {
+
+        showBuildingFeedback(
+            "Could not read the selected image.",
+            true
+        );
+
+    };
+
+
     reader.readAsDataURL(file);
 }
 
 
-// Add or update a building.
+/* ==========================================
+   15. ADD OR UPDATE BUILDING
+========================================== */
 
 function saveBuilding(event) {
 
     event.preventDefault();
 
-    const name = document.querySelector("#buildingName").value.trim();
+    const name = document.querySelector("#buildingName")
+        .value.trim();
 
-    const code = document.querySelector("#buildingCode").value
-        .trim().toUpperCase();
+    const code = document.querySelector("#buildingCode")
+        .value.trim().toUpperCase();
 
     const location = document.querySelector("#buildingLocation")
         .value.trim();
@@ -919,11 +1120,16 @@ function saveBuilding(event) {
     }
 
 
-    if (!Number.isInteger(floors) || floors < 1 ||
-        !Number.isInteger(capacity) || capacity < 1) {
+    if (
+        !Number.isInteger(floors) ||
+        floors < 1 ||
+        floors > 200 ||
+        !Number.isInteger(capacity) ||
+        capacity < 1
+    ) {
 
         showBuildingFeedback(
-            "Floors and capacity must be positive whole numbers.",
+            "Enter valid positive whole numbers for floors and capacity.",
             true
         );
 
@@ -931,16 +1137,30 @@ function saveBuilding(event) {
     }
 
 
-    const editId = document.querySelector("#buildingForm").dataset.editId;
+    if (!["Active", "Maintenance"].includes(status)) {
+
+        showBuildingFeedback(
+            "Please select a valid building status.",
+            true
+        );
+
+        return;
+    }
 
 
-    // Building codes must be unique.
+    const form = document.querySelector("#buildingForm");
+
+    const editId = form.dataset.editId || "";
+
+
+    // Prevent duplicate building codes.
     const duplicateCode = buildings.some(building => {
 
-        return building.code.toUpperCase() === code &&
+        return String(building.code).toUpperCase() === code &&
             String(building.id) !== String(editId);
 
     });
+
 
     if (duplicateCode) {
 
@@ -970,19 +1190,33 @@ function saveBuilding(event) {
     };
 
 
+    const oldBuildings = [...buildings];
+
+
     if (editId) {
+
+        const existingBuilding = buildings.find(
+            building => String(building.id) === String(editId)
+        );
+
+        if (!existingBuilding) {
+
+            showBuildingFeedback(
+                "The building record could not be found.",
+                true
+            );
+
+            return;
+        }
+
 
         buildings = buildings.map(building => {
 
-            return String(building.id) === editId
+            return String(building.id) === String(editId)
                 ? { ...building, ...buildingData }
                 : building;
 
         });
-
-        showBuildingFeedback(
-            "Building information updated successfully."
-        );
 
     } else {
 
@@ -996,26 +1230,39 @@ function saveBuilding(event) {
 
         buildings.unshift(newBuilding);
 
-        showBuildingFeedback(
-            "New building registered successfully."
-        );
-
     }
 
 
-    saveBuildings();
+    if (!saveBuildings()) {
+
+        buildings = oldBuildings;
+
+        return;
+    }
+
 
     closeBuildingModal();
 
-    document.querySelector("#buildingForm").dataset.editId = "";
+    form.dataset.editId = "";
 
     renderBuildingSummary();
 
     renderBuildingCards();
+
+
+    showBuildingFeedback(
+
+        editId
+            ? "Building information updated successfully."
+            : "New building registered successfully."
+
+    );
 }
 
 
-// Edit an existing building.
+/* ==========================================
+   16. EDIT BUILDING
+========================================== */
 
 function editBuilding(id) {
 
@@ -1025,13 +1272,16 @@ function editBuilding(id) {
 
     if (!building) return;
 
-    document.querySelector("#buildingForm").dataset.editId = building.id;
+    document.querySelector("#buildingForm").dataset.editId =
+        building.id;
 
     openBuildingModal(building);
 }
 
 
-// Delete a building.
+/* ==========================================
+   17. DELETE BUILDING
+========================================== */
 
 function deleteBuilding(id) {
 
@@ -1041,11 +1291,17 @@ function deleteBuilding(id) {
 
     if (!building) return;
 
+
     const confirmed = window.confirm(
+
         `Are you sure you want to delete "${building.name}"?`
+
     );
 
     if (!confirmed) return;
+
+
+    const oldBuildings = [...buildings];
 
 
     buildings = buildings.filter(
@@ -1053,11 +1309,18 @@ function deleteBuilding(id) {
     );
 
 
-    saveBuildings();
+    if (!saveBuildings()) {
+
+        buildings = oldBuildings;
+
+        return;
+    }
+
 
     renderBuildingSummary();
 
     renderBuildingCards();
+
 
     showBuildingFeedback(
         "Building deleted successfully."
@@ -1065,15 +1328,19 @@ function deleteBuilding(id) {
 }
 
 
-// Display feedback messages.
+/* ==========================================
+   18. FEEDBACK MESSAGE
+========================================== */
 
 function showBuildingFeedback(message, isError = false) {
 
     const oldMessage = document.querySelector(".building-feedback");
 
     if (oldMessage) {
+
         oldMessage.remove();
     }
+
 
     const messageBox = document.createElement("div");
 
@@ -1081,11 +1348,15 @@ function showBuildingFeedback(message, isError = false) {
 
     messageBox.textContent = message;
 
+
     if (isError) {
+
         messageBox.style.background = "#b91c1c";
     }
 
+
     document.body.appendChild(messageBox);
+
 
     window.setTimeout(() => {
 
@@ -1095,7 +1366,9 @@ function showBuildingFeedback(message, isError = false) {
 }
 
 
-// Register page event listeners.
+/* ==========================================
+   19. SETUP PAGE EVENTS
+========================================== */
 
 function setupBuildingEvents() {
 
@@ -1104,6 +1377,7 @@ function setupBuildingEvents() {
     const form = document.querySelector("#buildingForm");
 
 
+    // Open new building form.
     document.querySelector("#addBuildingButton")
         .addEventListener("click", () => {
 
@@ -1114,6 +1388,7 @@ function setupBuildingEvents() {
         });
 
 
+    // Close modal buttons.
     document.querySelector("#closeBuildingModal")
         .addEventListener("click", closeBuildingModal);
 
@@ -1122,35 +1397,46 @@ function setupBuildingEvents() {
         .addEventListener("click", closeBuildingModal);
 
 
+    // Close modal when clicking outside its content.
     modal.addEventListener("click", event => {
 
         if (event.target === modal) {
+
             closeBuildingModal();
         }
 
     });
 
 
+    // Close modal with Escape key.
     document.addEventListener("keydown", event => {
 
-        if (event.key === "Escape" && modal.classList.contains("open")) {
+        if (
+            event.key === "Escape" &&
+            modal.classList.contains("open")
+        ) {
+
             closeBuildingModal();
         }
 
     });
 
 
+    // Submit building form.
     form.addEventListener("submit", saveBuilding);
 
 
+    // Search buildings.
     document.querySelector("#buildingSearch")
         .addEventListener("input", renderBuildingCards);
 
 
+    // Filter buildings.
     document.querySelector("#buildingStatusFilter")
         .addEventListener("change", renderBuildingCards);
 
 
+    // Upload building photograph.
     document.querySelector("#buildingImage")
         .addEventListener("change", event => {
 
@@ -1159,7 +1445,7 @@ function setupBuildingEvents() {
         });
 
 
-    // Use event delegation for edit and delete buttons.
+    // Handle edit and delete actions.
     document.querySelector("#buildingsGrid")
         .addEventListener("click", event => {
 
@@ -1171,12 +1457,18 @@ function setupBuildingEvents() {
 
             const id = actionButton.dataset.id;
 
+
             if (action === "edit") {
+
                 editBuilding(id);
+
             }
 
+
             if (action === "delete") {
+
                 deleteBuilding(id);
+
             }
 
         });
@@ -1184,6 +1476,8 @@ function setupBuildingEvents() {
 }
 
 
-// Start the page.
+/* ==========================================
+   20. START BUILDINGS PAGE
+========================================== */
 
 renderBuildingsPage();

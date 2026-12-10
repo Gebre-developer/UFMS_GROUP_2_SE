@@ -25,23 +25,23 @@
 
 <body>
 
-    <div id="app"></div>
+    <!-- Main application container -->
+    <div id="app" data-page-title="User Management"
+        data-page-description="Manage university users, roles and account access."
+        data-page-script="user-management.js">
+    </div>
+
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
 
-    <!-- Page layout -->
-    <script>
-        createPageLayout(
-            "User Management",
-            "Manage university users, roles and account access."
-        );
-    </script>
-
-    <!-- Page JavaScript -->
-    <script src="user-management.js"></script>
+    <!-- Shared Page Loader -->
+    <script src="../../shared/js/page-loader.js"></script>
 
 </body>
 

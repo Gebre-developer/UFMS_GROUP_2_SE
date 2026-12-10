@@ -1,3 +1,4 @@
+
 // =====================================
 // UFMS LOGIN PAGE
 // =====================================
@@ -8,7 +9,7 @@ function displayLogin() {
     const mainContent = document.querySelector(".main-content");
 
     if (!mainContent) {
-        console.error("Main content area was not found.");
+        console.error("Login content area was not found.");
         return;
     }
 
@@ -28,10 +29,8 @@ function displayLogin() {
 
             </div>
 
-
             <form class="login-form" id="loginForm">
 
-                <!-- Email -->
                 <div class="form-group">
 
                     <label for="email">Email Address</label>
@@ -44,6 +43,7 @@ function displayLogin() {
                             type="email"
                             id="email"
                             placeholder="Enter your email"
+                            autocomplete="email"
                             required
                         >
 
@@ -51,8 +51,6 @@ function displayLogin() {
 
                 </div>
 
-
-                <!-- Password -->
                 <div class="form-group">
 
                     <label for="password">Password</label>
@@ -65,6 +63,7 @@ function displayLogin() {
                             type="password"
                             id="password"
                             placeholder="Enter your password"
+                            autocomplete="current-password"
                             required
                         >
 
@@ -81,8 +80,6 @@ function displayLogin() {
 
                 </div>
 
-
-                <!-- Remember me -->
                 <div class="login-options">
 
                     <label class="remember-me">
@@ -96,16 +93,22 @@ function displayLogin() {
 
                 </div>
 
-
-                <!-- Submit -->
-                <button type="submit" class="login-button">
+                <button
+                    type="submit"
+                    class="login-button"
+                    id="loginButton"
+                >
                     Sign In
                 </button>
 
-                <div class="login-message" id="loginMessage"></div>
+                <div
+                    class="login-message"
+                    id="loginMessage"
+                    role="status"
+                    aria-live="polite"
+                ></div>
 
             </form>
-
 
             <div class="login-footer">
 
@@ -126,22 +129,35 @@ function displayLogin() {
         lucide.createIcons();
     }
 
-    // Attach events
-    document.getElementById("loginForm")
-        .addEventListener("submit", handleLogin);
+    // Get form elements
+    const loginForm = document.getElementById("loginForm");
+    const toggleButton = document.getElementById("togglePassword");
+    const forgotPassword = document.getElementById("forgotPassword");
 
-    document.getElementById("togglePassword")
-        .addEventListener("click", togglePassword);
+    // Attach event listeners
+    if (loginForm) {
+        loginForm.addEventListener("submit", handleLogin);
+    }
 
-    document.getElementById("forgotPassword")
-        .addEventListener("click", handleForgotPassword);
+    if (toggleButton) {
+        toggleButton.addEventListener("click", togglePassword);
+    }
+
+    if (forgotPassword) {
+        forgotPassword.addEventListener("click", handleForgotPassword);
+    }
 }
 
 
-// Show or hide password
+// =====================================
+// SHOW OR HIDE PASSWORD
+// =====================================
+
 function togglePassword() {
     const passwordInput = document.getElementById("password");
     const toggleButton = document.getElementById("togglePassword");
+
+    if (!passwordInput || !toggleButton) return;
 
     const isHidden = passwordInput.type === "password";
 
@@ -162,53 +178,114 @@ function togglePassword() {
 }
 
 
-// Handle login form
-function handleLogin(event) {
+// =====================================
+// HANDLE LOGIN
+// =====================================
+
+async function handleLogin(event) {
     event.preventDefault();
 
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
-    const rememberMe = document.getElementById("rememberMe").checked;
 
-    const message = document.getElementById("loginMessage");
-
-    message.className = "login-message";
-    message.textContent = "";
+    const loginButton = document.getElementById("loginButton");
 
     if (!email || !password) {
-        showLoginMessage("Please enter your email and password.", "error");
+        showLoginMessage(
+            "Please enter your email and password.",
+            "error"
+        );
         return;
     }
 
-    // This page is currently a frontend demonstration.
+    // Prevent repeated submissions
+    if (loginButton.disabled) return;
+
+    loginButton.disabled = true;
+    loginButton.textContent = "Signing in...";
+
     showLoginMessage(
-        "Login form validated. Connect the PHP backend to authenticate your account.",
+        "Checking your account...",
         "success"
     );
 
-    // Remember-me is not implemented until backend authentication is connected.
+    try {
+        // Send login details to the backend
+        const user = await loginUser(email, password);
+
+        // Validate the role returned by the server
+        const allowedRoles = [
+            "student",
+            "faculty",
+            "staff",
+            "admin"
+        ];
+
+        if (!user || !allowedRoles.includes(user.role)) {
+            window.currentUser = null;
+
+            throw new Error(
+                "Your account has an invalid role. Please contact the administrator."
+            );
+        }
+
+        showLoginMessage(
+            "Login successful. Redirecting to your dashboard...",
+            "success"
+        );
+
+        // Open the dashboard
+        window.location.href = "../dashboard/dashboard.html";
+
+    } catch (error) {
+        console.error("Login error:", error);
+
+        // Clear temporary user information after failure
+        window.currentUser = null;
+
+        showLoginMessage(
+            error.message || "Unable to sign in. Please try again.",
+            "error"
+        );
+
+    } finally {
+        // Allow another attempt if the page remains open
+        loginButton.disabled = false;
+        loginButton.textContent = "Sign In";
+    }
 }
 
 
-// Forgot password
+// =====================================
+// FORGOT PASSWORD
+// =====================================
+
 function handleForgotPassword(event) {
     event.preventDefault();
 
     showLoginMessage(
-        "Password recovery will be available after backend integration.",
+        "Password recovery is not available yet. Please contact your system administrator.",
         "error"
     );
 }
 
 
-// Display message
+// =====================================
+// DISPLAY LOGIN MESSAGE
+// =====================================
+
 function showLoginMessage(message, type) {
     const messageBox = document.getElementById("loginMessage");
+
+    if (!messageBox) return;
 
     messageBox.textContent = message;
     messageBox.className = `login-message ${type}`;
 }
 
 
-// Start page
+// =====================================
+// START LOGIN PAGE
+// =====================================
+
 displayLogin();

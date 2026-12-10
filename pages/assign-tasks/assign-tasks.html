@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>UFMS | Assign Tasks</title>
 
     <!-- Shared styles -->
@@ -18,27 +19,29 @@
     <!-- Page styles -->
     <link rel="stylesheet" href="assign-tasks.css">
 
+    <!-- Lucide icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
 <body>
 
-    <div id="app"></div>
+    <!-- Main application container -->
+    <div id="app" data-page-title="Assign Tasks"
+        data-page-description="Assign maintenance requests to staff and monitor their progress."
+        data-page-script="assign-tasks.js">
+    </div>
+
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
 
-    <script>
-        createPageLayout(
-            "Assign Tasks",
-            "Assign maintenance requests to staff and monitor their progress."
-        );
-    </script>
-
-    <!-- Page JavaScript -->
-    <script src="assign-tasks.js"></script>
+    <!-- Shared Page Loader -->
+    <script src="../../shared/js/page-loader.js"></script>
 
 </body>
 

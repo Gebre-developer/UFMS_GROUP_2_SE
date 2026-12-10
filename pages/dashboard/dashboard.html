@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -7,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>UFMS | Dashboard</title>
+
 
     <!-- Shared styles -->
     <link rel="stylesheet" href="../../shared/css/variables.css">
@@ -26,22 +26,24 @@
 
 <body>
 
-    <div id="app"></div>
+    <!-- Application container -->
+    <div id="app" data-page-title="Dashboard"
+        data-page-description="Monitor university facilities and maintenance activities."
+        data-page-script="dashboard.js">
+    </div>
+
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
 
-    <!-- Dashboard JavaScript -->
-    <script>
-        createPageLayout(
-            "Dashboard",
-            "Monitor university facilities and maintenance activities."
-        );
-    </script>
-
-    <script src="dashboard.js"></script>
+    <!-- Shared Page Loader -->
+    <script src="../../shared/js/page-loader.js"></script>
 
 </body>
+
 </html>

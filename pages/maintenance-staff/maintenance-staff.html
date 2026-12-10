@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -20,30 +19,29 @@
     <!-- Page CSS -->
     <link rel="stylesheet" href="maintenance-staff.css">
 
-    <!-- Icons -->
+    <!-- Lucide icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
 <body>
 
     <!-- Main application container -->
-    <div id="app"></div>
+    <div id="app" data-page-title="Maintenance Staff"
+        data-page-description="Manage university maintenance workers and their responsibilities."
+        data-page-script="maintenance-staff.js">
+    </div>
+
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
 
-    <!-- Common page layout -->
-    <script>
-        createPageLayout(
-            "Maintenance Staff",
-            "Manage university maintenance workers and their responsibilities."
-        );
-    </script>
-
-    <!-- Page JavaScript -->
-    <script src="maintenance-staff.js"></script>
+    <!-- Shared Page Loader -->
+    <script src="../../shared/js/page-loader.js"></script>
 
 </body>
 

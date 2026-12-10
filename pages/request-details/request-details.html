@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>UFMS | Request Details</title>
 
     <!-- Shared styles -->
@@ -18,26 +19,30 @@
     <!-- Page styles -->
     <link rel="stylesheet" href="request-details.css">
 
+    <!-- Lucide icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
 <body>
-    <div id="app"></div>
+
+    <!-- Main application container -->
+    <div id="app" data-page-title="Request Details"
+        data-page-description="View maintenance request information and track its progress."
+        data-page-script="request-details.js">
+    </div>
+
 
     <!-- Shared JavaScript -->
+    <script src="../../shared/js/permissions.js"></script>
+    <script src="../../shared/js/auth.js"></script>
     <script src="../../shared/js/helpers.js"></script>
     <script src="../../shared/js/navigation.js"></script>
+    <script src="../../shared/js/route-guard.js"></script>
     <script src="../../shared/js/layout.js"></script>
 
-    <script>
-        createPageLayout(
-            "Request Details",
-            "View maintenance request information and track its progress."
-        );
-    </script>
+    <!-- Shared Page Loader -->
+    <script src="../../shared/js/page-loader.js"></script>
 
-    <!-- Page JavaScript -->
-    <script src="request-details.js"></script>
 </body>
 
 </html>
