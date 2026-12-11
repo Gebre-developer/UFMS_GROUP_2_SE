@@ -9,7 +9,6 @@ and communication with the PHP backend.
 */
 
 const AUTH_CONFIG = {
-    // Deployed PHP backend on Render
     apiBaseUrl: "https://ufms-pl4j.onrender.com",
 
     endpoints: {
@@ -27,19 +26,14 @@ CURRENT USER
 ========================================
 */
 
-// Get the logged-in user's information
 function getCurrentUser() {
     return window.currentUser || null;
 }
 
-
-// Check whether a user is logged in
 function isAuthenticated() {
     return getCurrentUser() !== null;
 }
 
-
-// Get the current user's role
 function getCurrentUserRole() {
     const user = getCurrentUser();
 
@@ -54,6 +48,7 @@ BACKEND REQUEST
 */
 
 async function authRequest(endpoint, options = {}) {
+
     const response = await fetch(
         `${AUTH_CONFIG.apiBaseUrl}${endpoint}`,
         {
@@ -71,13 +66,22 @@ async function authRequest(endpoint, options = {}) {
     try {
         result = await response.json();
     } catch {
-        result = {};
+        throw new Error("The server returned an invalid response.");
     }
 
     if (!response.ok) {
         throw new Error(
             result.message || "Authentication request failed."
         );
+    }
+
+    // PHP returns user information inside result.data.
+    // Make it available directly as result.user.
+    if (result.data && typeof result.data === "object") {
+        result = {
+            ...result,
+            ...result.data
+        };
     }
 
     return result;
@@ -91,6 +95,7 @@ CHECK SESSION WITH BACKEND
 */
 
 async function checkAuthSession() {
+
     try {
         const result = await authRequest(
             AUTH_CONFIG.endpoints.currentUser
@@ -106,6 +111,7 @@ async function checkAuthSession() {
         return result.user;
 
     } catch (error) {
+
         window.currentUser = null;
 
         console.warn(
@@ -125,6 +131,7 @@ LOGIN
 */
 
 async function loginUser(email, password) {
+
     const result = await authRequest(
         AUTH_CONFIG.endpoints.login,
         {
@@ -137,7 +144,9 @@ async function loginUser(email, password) {
     );
 
     if (!result.user) {
-        throw new Error("The server did not return user information.");
+        throw new Error(
+            "The server did not return user information."
+        );
     }
 
     window.currentUser = result.user;
@@ -153,7 +162,9 @@ LOGOUT
 */
 
 async function logoutUser() {
+
     try {
+
         await authRequest(
             AUTH_CONFIG.endpoints.logout,
             {
@@ -162,6 +173,7 @@ async function logoutUser() {
         );
 
     } finally {
+
         window.currentUser = null;
     }
 }
@@ -174,6 +186,7 @@ REGISTRATION
 */
 
 async function registerUser(userData) {
+
     const result = await authRequest(
         AUTH_CONFIG.endpoints.register,
         {
