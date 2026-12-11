@@ -5,15 +5,12 @@ UFMS AUTHENTICATION MANAGER
 ========================================
 
 This file manages user authentication
-and prepares communication with the
-future PHP backend.
-
-The frontend does not create secure
-authentication by itself.
+and communication with the PHP backend.
 */
 
 const AUTH_CONFIG = {
-    apiBaseUrl: "",
+    // Deployed PHP backend on Render
+    apiBaseUrl: "https://ufms-pl4j.onrender.com",
 
     endpoints: {
         login: "/api/auth/login",
