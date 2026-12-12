@@ -188,7 +188,6 @@ function renderMaintenanceStaffPage() {
 
         <div class="staff-page">
 
-            <!-- Page heading -->
             <div class="staff-heading">
 
                 <div>
@@ -207,12 +206,8 @@ function renderMaintenanceStaffPage() {
 
             </div>
 
-
-            <!-- Statistics -->
             <div class="staff-stats" id="staffStatistics"></div>
 
-
-            <!-- Staff management section -->
             <div class="staff-content">
 
                 <div class="staff-content-header">
@@ -220,8 +215,6 @@ function renderMaintenanceStaffPage() {
                     <p>View and manage university maintenance employees.</p>
                 </div>
 
-
-                <!-- Search and filters -->
                 <div class="staff-toolbar">
 
                     <div class="staff-search">
@@ -234,14 +227,12 @@ function renderMaintenanceStaffPage() {
                         >
                     </div>
 
-
                     <select class="staff-filter" id="staffStatusFilter">
                         <option value="All">All Statuses</option>
                         <option value="Available">Available</option>
                         <option value="Assigned">Assigned</option>
                         <option value="Unavailable">Unavailable</option>
                     </select>
-
 
                     <select class="staff-filter" id="staffPositionFilter">
                         <option value="All">All Positions</option>
@@ -256,8 +247,6 @@ function renderMaintenanceStaffPage() {
 
                 </div>
 
-
-                <!-- Staff table -->
                 <div class="staff-table-wrapper">
 
                     <table class="staff-table">
@@ -285,7 +274,6 @@ function renderMaintenanceStaffPage() {
         </div>
 
 
-        <!-- Add and edit staff modal -->
         <div class="staff-modal" id="staffModal">
 
             <div class="staff-modal-box">
@@ -305,11 +293,9 @@ function renderMaintenanceStaffPage() {
 
                 </div>
 
-
                 <form class="staff-form" id="staffForm">
 
                     <input type="hidden" id="staffEditId">
-
 
                     <div class="staff-form-grid">
 
@@ -325,7 +311,6 @@ function renderMaintenanceStaffPage() {
                             >
                         </div>
 
-
                         <div class="staff-form-group">
                             <label for="staffPhone">Phone Number *</label>
 
@@ -337,7 +322,6 @@ function renderMaintenanceStaffPage() {
                                 required
                             >
                         </div>
-
 
                         <div class="staff-form-group">
                             <label for="staffPosition">Position *</label>
@@ -354,7 +338,6 @@ function renderMaintenanceStaffPage() {
                             </select>
                         </div>
 
-
                         <div class="staff-form-group full-width">
                             <label for="staffSkill">Main Skill *</label>
 
@@ -367,7 +350,6 @@ function renderMaintenanceStaffPage() {
                             >
                         </div>
 
-
                         <div class="staff-form-group">
                             <label for="staffStatus">Availability *</label>
 
@@ -377,7 +359,6 @@ function renderMaintenanceStaffPage() {
                                 <option value="Unavailable">Unavailable</option>
                             </select>
                         </div>
-
 
                         <div class="staff-form-group">
                             <label for="staffTasks">Assigned Tasks</label>
@@ -393,7 +374,6 @@ function renderMaintenanceStaffPage() {
                         </div>
 
                     </div>
-
 
                     <div class="staff-form-footer">
 
@@ -420,12 +400,9 @@ function renderMaintenanceStaffPage() {
 
         </div>
 
-
-        <!-- Feedback message -->
         <div class="staff-message" id="staffMessage"></div>
 
     `;
-
 
     renderStaffStatistics();
     renderStaffTable();
@@ -440,7 +417,7 @@ function renderMaintenanceStaffPage() {
 
 function refreshStaffIcons() {
     if (window.lucide) {
-        lucide.createIcons();
+        window.lucide.createIcons();
     }
 }
 
@@ -469,44 +446,36 @@ function renderStaffStatistics() {
         staff => staff.status === "Unavailable"
     ).length;
 
-
     statistics.innerHTML = `
 
         <div class="staff-stat-card">
             <div class="staff-stat-icon staff-blue">
                 <i data-lucide="users"></i>
             </div>
-
             <h3>${total}</h3>
             <p>Total Staff</p>
         </div>
-
 
         <div class="staff-stat-card">
             <div class="staff-stat-icon staff-green">
                 <i data-lucide="user-check"></i>
             </div>
-
             <h3>${available}</h3>
             <p>Available Staff</p>
         </div>
-
 
         <div class="staff-stat-card">
             <div class="staff-stat-icon staff-orange">
                 <i data-lucide="wrench"></i>
             </div>
-
             <h3>${assigned}</h3>
             <p>Assigned Staff</p>
         </div>
-
 
         <div class="staff-stat-card">
             <div class="staff-stat-icon staff-purple">
                 <i data-lucide="user-x"></i>
             </div>
-
             <h3>${unavailable}</h3>
             <p>Unavailable Staff</p>
         </div>
@@ -530,10 +499,11 @@ function renderStaffTable() {
     const searchText = document.getElementById("staffSearch")
         .value.trim().toLowerCase();
 
-    const selectedStatus = document.getElementById("staffStatusFilter").value;
+    const selectedStatus =
+        document.getElementById("staffStatusFilter").value;
 
-    const selectedPosition = document.getElementById("staffPositionFilter").value;
-
+    const selectedPosition =
+        document.getElementById("staffPositionFilter").value;
 
     const filteredStaff = maintenanceStaff.filter(staff => {
 
@@ -558,7 +528,6 @@ function renderStaffTable() {
         return matchesSearch && matchesStatus && matchesPosition;
     });
 
-
     if (filteredStaff.length === 0) {
 
         tableBody.innerHTML = `
@@ -576,7 +545,6 @@ function renderStaffTable() {
         refreshStaffIcons();
         return;
     }
-
 
     tableBody.innerHTML = filteredStaff.map(staff => `
 
@@ -602,33 +570,19 @@ function renderStaffTable() {
                 </div>
             </td>
 
+            <td>${escapeStaffText(staff.phone)}</td>
 
-            <td>
-                ${escapeStaffText(staff.phone)}
-            </td>
+            <td>${escapeStaffText(staff.position)}</td>
 
+            <td>${escapeStaffText(staff.skill)}</td>
 
-            <td>
-                ${escapeStaffText(staff.position)}
-            </td>
-
-
-            <td>
-                ${escapeStaffText(staff.skill)}
-            </td>
-
-
-            <td>
-                ${Number(staff.assignedTasks) || 0}
-            </td>
-
+            <td>${Number(staff.assignedTasks) || 0}</td>
 
             <td>
                 <span class="staff-status ${getStaffStatusClass(staff.status)}">
                     ${escapeStaffText(staff.status)}
                 </span>
             </td>
-
 
             <td>
                 <div class="staff-actions">
@@ -643,7 +597,6 @@ function renderStaffTable() {
                     >
                         <i data-lucide="pencil"></i>
                     </button>
-
 
                     <button
                         type="button"
@@ -717,7 +670,6 @@ function saveStaffMember(event) {
 
     };
 
-
     if (
         !staffData.name ||
         !staffData.phone ||
@@ -728,14 +680,10 @@ function saveStaffMember(event) {
         return;
     }
 
-
-    if (
-        !/^[0-9+\-\s()]{7,20}$/.test(staffData.phone)
-    ) {
+    if (!/^[0-9+\-\s()]{7,20}$/.test(staffData.phone)) {
         showStaffMessage("Please enter a valid phone number.");
         return;
     }
-
 
     if (
         !Number.isInteger(staffData.assignedTasks) ||
@@ -745,7 +693,6 @@ function saveStaffMember(event) {
         showStaffMessage("Please enter a valid number of assigned tasks.");
         return;
     }
-
 
     if (editId) {
 
@@ -786,7 +733,6 @@ function saveStaffMember(event) {
         showStaffMessage("New staff member added successfully.");
     }
 
-
     closeStaffModal();
 
     renderStaffStatistics();
@@ -806,7 +752,6 @@ function editStaffMember(staffId) {
 
     if (!staff) return;
 
-
     document.getElementById("staffEditId").value = staff.id;
 
     document.getElementById("staffName").value = staff.name;
@@ -820,7 +765,6 @@ function editStaffMember(staffId) {
     document.getElementById("staffStatus").value = staff.status;
 
     document.getElementById("staffTasks").value = staff.assignedTasks;
-
 
     document.getElementById("staffModalTitle").textContent =
         "Edit Staff Member";
@@ -896,26 +840,20 @@ function setupStaffEvents() {
     document.getElementById("addStaffButton")
         .addEventListener("click", openStaffModal);
 
-
     document.getElementById("closeStaffModal")
         .addEventListener("click", closeStaffModal);
-
 
     document.getElementById("cancelStaffButton")
         .addEventListener("click", closeStaffModal);
 
-
     document.getElementById("staffForm")
         .addEventListener("submit", saveStaffMember);
-
 
     document.getElementById("staffSearch")
         .addEventListener("input", renderStaffTable);
 
-
     document.getElementById("staffStatusFilter")
         .addEventListener("change", renderStaffTable);
-
 
     document.getElementById("staffPositionFilter")
         .addEventListener("change", renderStaffTable);
@@ -971,10 +909,26 @@ function setupStaffEvents() {
    14. START THE PAGE
 ========================================= */
 
-document.addEventListener("DOMContentLoaded", function () {
+function initializeMaintenanceStaffPage() {
 
     loadMaintenanceStaff();
 
     renderMaintenanceStaffPage();
 
-});
+}
+
+
+// Support dynamically loaded scripts.
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeMaintenanceStaffPage,
+        { once: true }
+    );
+
+} else {
+
+    initializeMaintenanceStaffPage();
+
+}

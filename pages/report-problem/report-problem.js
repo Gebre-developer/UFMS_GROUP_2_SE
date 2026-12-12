@@ -1,198 +1,818 @@
 
-// =====================================
-// UFMS - REPORT PROBLEM
-// =====================================
+/* ==========================================
+   UFMS - REPORT PROBLEM
+   Connected to PHP Backend and Neon Database
+========================================== */
 
-// Get form elements
-const problemForm = document.getElementById("problemForm");
-const reportsTable = document.getElementById("reportsTable");
-const formMessage = document.getElementById("formMessage");
-const problemImage = document.getElementById("problemImage");
+// Shared backend address from auth.js
+const REPORT_API_URL = AUTH_CONFIG.apiBaseUrl;
 
-// Load previously submitted reports
+// Store data retrieved from the backend
 let reports = [];
+let buildings = [];
 
-try {
-    reports = JSON.parse(localStorage.getItem("ufmsReports")) || [];
-} catch (error) {
-    reports = [];
-}
-
-// Display reports when the page opens
-displayReports();
+// Get the shared page content area
+const pageContent = document.querySelector("#page-content");
 
 
-// =====================================
-// SUBMIT PROBLEM REPORT
-// =====================================
+/* ==========================================
+   1. SEND REQUESTS TO THE BACKEND
+========================================== */
 
-problemForm.addEventListener("submit", function (event) {
+async function reportApiRequest(endpoint, options = {}) {
 
-    event.preventDefault();
+    const response = await fetch(
+        `${REPORT_API_URL}${endpoint}`,
+        {
+            ...options,
 
-    // Get form values
-    const reporterName =
-        document.getElementById("reporterName").value.trim();
+            credentials: "include",
 
-    const reporterEmail =
-        document.getElementById("reporterEmail").value.trim();
-
-    const building =
-        document.getElementById("building").value;
-
-    const location =
-        document.getElementById("location").value.trim();
-
-    const category =
-        document.getElementById("category").value;
-
-    const priority =
-        document.getElementById("priority").value;
-
-    const problemTitle =
-        document.getElementById("problemTitle").value.trim();
-
-    const description =
-        document.getElementById("description").value.trim();
-
-    // Check image size
-    if (problemImage.files.length > 0) {
-
-        const image = problemImage.files[0];
-
-        if (image.size > 5 * 1024 * 1024) {
-            showMessage("Image size must not exceed 5MB.", "error");
-            return;
+            headers: {
+                "Content-Type": "application/json",
+                ...options.headers
+            }
         }
-    }
+    );
 
-    // Create a report object
-    const report = {
-
-        id: "RPT-" + Date.now(),
-
-        reporterName: reporterName,
-        reporterEmail: reporterEmail,
-
-        building: building,
-        location: location,
-
-        category: category,
-        priority: priority,
-
-        title: problemTitle,
-        description: description,
-
-        status: "Pending",
-
-        date: new Date().toLocaleDateString()
-
-    };
-
-    // Save report
-    reports.unshift(report);
+    let result;
 
     try {
-        localStorage.setItem(
-            "ufmsReports",
-            JSON.stringify(reports)
+        result = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            result.message || "The request could not be completed."
         );
+    }
+
+    return result.data || {};
+}
+
+
+/* ==========================================
+   2. GET CURRENT USER
+========================================== */
+
+function getReportUser() {
+
+    const user = getCurrentUser();
+
+    return {
+        name: user?.full_name || "",
+        email: user?.email || ""
+    };
+}
+
+
+/* ==========================================
+   3. LOAD BUILDINGS FROM DATABASE
+========================================== */
+
+async function loadReportBuildings() {
+
+    try {
+
+        const data = await reportApiRequest(
+            "/api/buildings"
+        );
+
+        buildings = Array.isArray(data.buildings)
+            ? data.buildings
+            : [];
+
+        return buildings;
+
     } catch (error) {
-        reports.shift();
-        showMessage(
-            "Unable to save report. Check your browser storage.",
-            "error"
+
+        console.error("Building loading error:", error);
+
+        buildings = [];
+
+        throw error;
+    }
+}
+
+
+/* ==========================================
+   4. LOAD REPORTS FROM DATABASE
+========================================== */
+
+async function loadReports() {
+
+    try {
+
+        const data = await reportApiRequest(
+            "/api/maintenance-requests"
         );
+
+        reports = Array.isArray(data.requests)
+            ? data.requests
+            : [];
+
+        return reports;
+
+    } catch (error) {
+
+        console.error("Report loading error:", error);
+
+        reports = [];
+
+        throw error;
+    }
+}
+
+
+/* ==========================================
+   5. CREATE REPORT PAGE
+========================================== */
+
+function renderReportPage() {
+
+    if (!pageContent) {
+
+        console.error("The page-content element was not found.");
+
         return;
     }
 
-    // Update report table
+    const user = getReportUser();
+
+    const buildingOptions = buildings.map(building => {
+
+        const option = document.createElement("option");
+
+        option.value = String(building.id);
+
+        option.textContent =
+            `${building.name} (${building.code})`;
+
+        return option.outerHTML;
+
+    }).join("");
+
+
+    pageContent.innerHTML = `
+
+        <div class="report-page">
+
+            <div class="report-notice">
+
+                <span>ℹ️</span>
+
+                <div>
+
+                    <strong>Report a University Facility Problem</strong>
+
+                    <p>
+                        Use this form to report damaged facilities,
+                        maintenance issues or other university problems.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="report-layout">
+
+                <section class="report-card">
+
+                    <div class="card-heading">
+
+                        <h3>Problem Information</h3>
+
+                        <p>
+                            Complete the information below to submit
+                            your maintenance request.
+                        </p>
+
+                    </div>
+
+
+                    <form id="problemForm">
+
+                        <div class="form-row">
+
+                            <div class="form-group">
+
+                                <label for="reporterName">
+                                    Reporter Name
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="reporterName"
+                                    class="form-control"
+                                    value="${escapeLayoutText(user.name)}"
+                                    readonly
+                                >
+
+                            </div>
+
+
+                            <div class="form-group">
+
+                                <label for="reporterEmail">
+                                    Email Address
+                                </label>
+
+                                <input
+                                    type="email"
+                                    id="reporterEmail"
+                                    class="form-control"
+                                    value="${escapeLayoutText(user.email)}"
+                                    readonly
+                                >
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="form-row">
+
+                            <div class="form-group">
+
+                                <label for="building">
+                                    Building *
+                                </label>
+
+                                <select
+                                    id="building"
+                                    class="form-control"
+                                    required
+                                    ${buildings.length === 0 ? "disabled" : ""}
+                                >
+
+                                    <option value="">
+                                        Select a building
+                                    </option>
+
+                                    ${buildingOptions}
+
+                                </select>
+
+                                ${buildings.length === 0 ? `
+                                    <small>
+                                        No buildings are currently available.
+                                        Please try refreshing this page.
+                                    </small>
+                                ` : ""}
+
+                            </div>
+
+
+                            <div class="form-group">
+
+                                <label for="location">
+                                    Specific Location *
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="location"
+                                    class="form-control"
+                                    maxlength="150"
+                                    required
+                                    placeholder="Example: Room 204, second floor"
+                                >
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="form-row">
+
+                            <div class="form-group">
+
+                                <label for="category">
+                                    Problem Category *
+                                </label>
+
+                                <select
+                                    id="category"
+                                    class="form-control"
+                                    required
+                                >
+
+                                    <option value="">
+                                        Select category
+                                    </option>
+
+                                    <option value="Electrical">Electrical</option>
+                                    <option value="Plumbing">Plumbing</option>
+                                    <option value="Furniture">Furniture</option>
+                                    <option value="Cleaning">Cleaning</option>
+                                    <option value="Structural">Structural</option>
+                                    <option value="Internet">Internet / Network</option>
+                                    <option value="Other">Other</option>
+
+                                </select>
+
+                            </div>
+
+
+                            <div class="form-group">
+
+                                <label for="priority">
+                                    Priority *
+                                </label>
+
+                                <select
+                                    id="priority"
+                                    class="form-control"
+                                    required
+                                >
+
+                                    <option value="">
+                                        Select priority
+                                    </option>
+
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high">High</option>
+                                    <option value="urgent">Emergency</option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="problemTitle">
+                                Problem Title *
+                            </label>
+
+                            <input
+                                type="text"
+                                id="problemTitle"
+                                class="form-control"
+                                maxlength="150"
+                                required
+                                placeholder="Briefly describe the problem"
+                            >
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="description">
+                                Detailed Description *
+                            </label>
+
+                            <textarea
+                                id="description"
+                                class="form-control"
+                                rows="5"
+                                maxlength="2000"
+                                required
+                                placeholder="Explain what happened and where the problem is..."
+                            ></textarea>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="problemImage">
+                                Problem Photograph
+                            </label>
+
+                            <input
+                                type="file"
+                                id="problemImage"
+                                class="form-control"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled
+                            >
+
+                            <small>
+                                Photograph uploads will be enabled when
+                                permanent backend file storage is connected.
+                            </small>
+
+                        </div>
+
+
+                        <div class="form-check">
+
+                            <input
+                                type="checkbox"
+                                id="confirmReport"
+                                required
+                            >
+
+                            <label for="confirmReport">
+                                I confirm that the information is accurate.
+                            </label>
+
+                        </div>
+
+
+                        <div
+                            id="formMessage"
+                            class="form-message"
+                            role="status"
+                            aria-live="polite"
+                        ></div>
+
+
+                        <div class="form-actions">
+
+                            <button
+                                type="reset"
+                                class="btn btn-secondary"
+                            >
+                                Clear Form
+                            </button>
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary"
+                                id="submitReportButton"
+                                ${buildings.length === 0 ? "disabled" : ""}
+                            >
+                                Submit Report
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </section>
+
+
+                <aside class="report-side">
+
+                    <div class="side-card">
+
+                        <h3>How It Works</h3>
+
+                        <div class="step-item">
+
+                            <span class="step-number">1</span>
+
+                            <div>
+                                <strong>Submit Report</strong>
+
+                                <p>
+                                    Describe the problem and its location.
+                                </p>
+                            </div>
+
+                        </div>
+
+
+                        <div class="step-item">
+
+                            <span class="step-number">2</span>
+
+                            <div>
+                                <strong>Review Request</strong>
+
+                                <p>
+                                    The maintenance team reviews the report.
+                                </p>
+                            </div>
+
+                        </div>
+
+
+                        <div class="step-item">
+
+                            <span class="step-number">3</span>
+
+                            <div>
+                                <strong>Resolve Problem</strong>
+
+                                <p>
+                                    The issue is assigned for maintenance.
+                                </p>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="side-card emergency-card">
+
+                        <h3>⚠️ Emergency Problem?</h3>
+
+                        <p>
+                            For dangerous electrical faults, major water
+                            leaks or other urgent safety problems,
+                            immediately contact the university
+                            administration or security office.
+                        </p>
+
+                    </div>
+
+                </aside>
+
+            </div>
+
+
+            <section class="recent-reports">
+
+                <div class="card-heading">
+
+                    <h3>My Recent Reports</h3>
+
+                    <p>
+                        View the reports you have submitted.
+                    </p>
+
+                </div>
+
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+                                <th>Report ID</th>
+                                <th>Problem</th>
+                                <th>Building</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="reportsTable"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    `;
+
+
+    setupReportEvents();
+
     displayReports();
+}
 
-    // Clear form
-    problemForm.reset();
 
-    // Display success message
-    showMessage(
-        "Your problem report has been submitted successfully!",
-        "success"
+/* ==========================================
+   6. SUBMIT REPORT TO BACKEND
+========================================== */
+
+async function submitProblemReport(event) {
+
+    event.preventDefault();
+
+    const form = document.querySelector("#problemForm");
+
+    const submitButton = document.querySelector(
+        "#submitReportButton"
     );
 
-});
+    const buildingId = document.querySelector("#building").value;
+
+    const formData = {
+
+        building_id: Number(buildingId),
+
+        location: document.querySelector("#location").value.trim(),
+
+        category: document.querySelector("#category").value,
+
+        priority: document.querySelector("#priority").value,
+
+        title: document.querySelector("#problemTitle").value.trim(),
+
+        description: document.querySelector("#description").value.trim()
+
+    };
 
 
-// =====================================
-// DISPLAY REPORTS
-// =====================================
+    const selectedBuilding = buildings.find(building =>
+        String(building.id) === String(buildingId)
+    );
+
+
+    if (!selectedBuilding) {
+
+        showReportMessage(
+            "Please select a valid registered building.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    if (!formData.location || !formData.title || !formData.description) {
+
+        showReportMessage(
+            "Please complete all required information.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    try {
+
+        submitButton.disabled = true;
+
+        submitButton.textContent = "Submitting...";
+
+        showReportMessage(
+            "Submitting your maintenance request...",
+            "info"
+        );
+
+
+        // Send the report to PHP.
+        // PHP gets the reporter ID from the authenticated session.
+
+        await reportApiRequest(
+            "/api/maintenance-requests",
+            {
+                method: "POST",
+                body: JSON.stringify(formData)
+            }
+        );
+
+
+        // Retrieve the updated reports from Neon.
+        await loadReports();
+
+        displayReports();
+
+        form.reset();
+
+
+        showReportMessage(
+            "Your maintenance report has been submitted successfully!",
+            "success"
+        );
+
+
+    } catch (error) {
+
+        console.error("Report submission error:", error);
+
+        showReportMessage(
+            error.message || "Unable to submit your report.",
+            "error"
+        );
+
+    } finally {
+
+        submitButton.disabled = false;
+
+        submitButton.textContent = "Submit Report";
+
+    }
+
+}
+
+
+/* ==========================================
+   7. DISPLAY REPORTS FROM DATABASE
+========================================== */
 
 function displayReports() {
 
+    const reportsTable = document.querySelector("#reportsTable");
+
+    if (!reportsTable) return;
+
     reportsTable.replaceChildren();
+
 
     if (reports.length === 0) {
 
         const row = document.createElement("tr");
+
         const cell = document.createElement("td");
 
         cell.colSpan = 6;
+
         cell.className = "empty-message";
+
         cell.textContent = "No reports submitted yet.";
 
         row.appendChild(cell);
+
         reportsTable.appendChild(row);
 
         return;
     }
 
-    reports.forEach(function (report) {
+
+    reports.forEach(report => {
 
         const row = document.createElement("tr");
 
+        const priorityLabels = {
+            low: "Low",
+            medium: "Medium",
+            high: "High",
+            urgent: "Emergency"
+        };
+
+        const statusLabels = {
+            pending: "Pending",
+            approved: "Approved",
+            in_progress: "In Progress",
+            completed: "Completed",
+            rejected: "Rejected"
+        };
+
+        const priority = priorityLabels[report.priority]
+            || report.priority
+            || "";
+
+        const status = statusLabels[report.status]
+            || report.status
+            || "";
+
+        const date = report.created_at
+            ? new Date(report.created_at).toLocaleDateString()
+            : "";
+
+
         const values = [
-            report.id,
-            report.title,
-            report.building,
-            report.priority,
-            report.status,
-            report.date
+
+            report.request_code || "",
+
+            report.title || "",
+
+            report.building_name || "",
+
+            priority,
+
+            status,
+
+            date
+
         ];
 
-        values.forEach(function (value, index) {
+
+        values.forEach((value, index) => {
 
             const cell = document.createElement("td");
 
             cell.textContent = value;
 
-            // Priority colors
+
             if (index === 3) {
 
-                if (value === "High") {
+                if (report.priority === "high") {
                     cell.className = "priority-high";
                 }
 
-                else if (value === "Emergency") {
+                else if (report.priority === "urgent") {
                     cell.className = "priority-emergency";
                 }
 
-                else if (value === "Low") {
+                else if (report.priority === "low") {
                     cell.className = "priority-low";
                 }
+
             }
 
-            // Status label
+
             if (index === 4) {
 
-                const status = document.createElement("span");
+                const statusElement = document.createElement("span");
 
-                status.className = "status status-pending";
-                status.textContent = value;
+                statusElement.className =
+                    "status status-" + (report.status || "pending");
 
-                cell.replaceChildren(status);
+                statusElement.textContent = value;
+
+                cell.replaceChildren(statusElement);
+
             }
+
 
             row.appendChild(cell);
 
         });
+
 
         reportsTable.appendChild(row);
 
@@ -201,14 +821,81 @@ function displayReports() {
 }
 
 
-// =====================================
-// DISPLAY FORM MESSAGES
-// =====================================
+/* ==========================================
+   8. FORM MESSAGES
+========================================== */
 
-function showMessage(message, type) {
+function showReportMessage(message, type) {
+
+    const formMessage = document.querySelector("#formMessage");
+
+    if (!formMessage) return;
 
     formMessage.textContent = message;
 
     formMessage.className = "form-message " + type;
 
 }
+
+
+/* ==========================================
+   9. FORM EVENTS
+========================================== */
+
+function setupReportEvents() {
+
+    const problemForm = document.querySelector("#problemForm");
+
+    if (!problemForm) return;
+
+    problemForm.addEventListener(
+        "submit",
+        submitProblemReport
+    );
+
+}
+
+
+/* ==========================================
+   10. START REPORT PAGE
+========================================== */
+
+async function initializeReportPage() {
+
+    if (!pageContent) {
+
+        console.error("The page-content element was not found.");
+
+        return;
+    }
+
+    // Show the page structure first.
+    renderReportPage();
+
+    try {
+
+        // Load buildings and reports from the backend.
+        await Promise.all([
+            loadReportBuildings(),
+            loadReports()
+        ]);
+
+        // Rebuild the form with the database buildings.
+        renderReportPage();
+
+    } catch (error) {
+
+        console.error("Could not initialize report page:", error);
+
+        showReportMessage(
+            "Could not load buildings or reports. Please refresh the page and try again.",
+            "error"
+        );
+
+        displayReports();
+
+    }
+
+}
+
+initializeReportPage();

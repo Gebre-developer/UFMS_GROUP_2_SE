@@ -463,6 +463,11 @@ textarea.form-control {
     .report-side {
         grid-template-columns: 1fr;
     }
+
+    .sidebar.open {
+        display: block;
+        width: 260px;
+    }
 }
 
 @media (max-width: 480px) {

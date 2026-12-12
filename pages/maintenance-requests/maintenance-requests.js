@@ -199,7 +199,6 @@ function renderMaintenanceRequestsPage() {
     pageContent.innerHTML = `
         <div class="requests-page">
 
-            <!-- Page heading -->
             <div class="requests-heading">
 
                 <div>
@@ -217,12 +216,8 @@ function renderMaintenanceRequestsPage() {
 
             </div>
 
-
-            <!-- Statistics -->
             <div class="request-stats" id="requestStatistics"></div>
 
-
-            <!-- Requests table -->
             <div class="requests-content">
 
                 <div class="requests-content-header">
@@ -230,8 +225,6 @@ function renderMaintenanceRequestsPage() {
                     <p>Review and manage submitted facility problems.</p>
                 </div>
 
-
-                <!-- Search and filters -->
                 <div class="requests-toolbar">
 
                     <div class="request-search">
@@ -244,7 +237,6 @@ function renderMaintenanceRequestsPage() {
                         >
                     </div>
 
-
                     <select class="request-filter" id="statusFilter">
                         <option value="All">All Statuses</option>
                         <option value="Pending">Pending</option>
@@ -253,7 +245,6 @@ function renderMaintenanceRequestsPage() {
                         <option value="Rejected">Rejected</option>
                     </select>
 
-
                     <select class="request-filter" id="priorityFilter">
                         <option value="All">All Priorities</option>
                         <option value="Urgent">Urgent</option>
@@ -261,7 +252,6 @@ function renderMaintenanceRequestsPage() {
                         <option value="Medium">Medium</option>
                         <option value="Low">Low</option>
                     </select>
-
 
                     <select class="request-filter" id="categoryFilter">
                         <option value="All">All Categories</option>
@@ -276,8 +266,6 @@ function renderMaintenanceRequestsPage() {
 
                 </div>
 
-
-                <!-- Table -->
                 <div class="requests-table-wrapper">
 
                     <table class="requests-table">
@@ -305,8 +293,6 @@ function renderMaintenanceRequestsPage() {
 
         </div>
 
-
-        <!-- Add request modal -->
         <div class="request-modal" id="requestModal">
 
             <div class="request-modal-box">
@@ -324,15 +310,12 @@ function renderMaintenanceRequestsPage() {
                     </button>
                 </div>
 
-
                 <form class="request-form" id="requestForm">
 
                     <div class="request-form-grid">
 
                         <div class="request-form-group full-width">
-                            <label for="requestProblem">
-                                Problem Title *
-                            </label>
+                            <label for="requestProblem">Problem Title *</label>
 
                             <input
                                 type="text"
@@ -343,11 +326,8 @@ function renderMaintenanceRequestsPage() {
                             >
                         </div>
 
-
                         <div class="request-form-group">
-                            <label for="requestBuilding">
-                                Building *
-                            </label>
+                            <label for="requestBuilding">Building *</label>
 
                             <select id="requestBuilding" required>
                                 <option value="">Select Building</option>
@@ -360,11 +340,8 @@ function renderMaintenanceRequestsPage() {
                             </select>
                         </div>
 
-
                         <div class="request-form-group">
-                            <label for="requestRoom">
-                                Room / Location *
-                            </label>
+                            <label for="requestRoom">Room / Location *</label>
 
                             <input
                                 type="text"
@@ -375,11 +352,8 @@ function renderMaintenanceRequestsPage() {
                             >
                         </div>
 
-
                         <div class="request-form-group">
-                            <label for="requestCategory">
-                                Category *
-                            </label>
+                            <label for="requestCategory">Category *</label>
 
                             <select id="requestCategory" required>
                                 <option value="">Select Category</option>
@@ -393,11 +367,8 @@ function renderMaintenanceRequestsPage() {
                             </select>
                         </div>
 
-
                         <div class="request-form-group">
-                            <label for="requestPriority">
-                                Priority *
-                            </label>
+                            <label for="requestPriority">Priority *</label>
 
                             <select id="requestPriority" required>
                                 <option value="Low">Low</option>
@@ -407,11 +378,8 @@ function renderMaintenanceRequestsPage() {
                             </select>
                         </div>
 
-
                         <div class="request-form-group">
-                            <label for="requesterName">
-                                Requester Name *
-                            </label>
+                            <label for="requesterName">Requester Name *</label>
 
                             <input
                                 type="text"
@@ -422,19 +390,11 @@ function renderMaintenanceRequestsPage() {
                             >
                         </div>
 
-
                         <div class="request-form-group">
-                            <label for="requestDate">
-                                Request Date *
-                            </label>
+                            <label for="requestDate">Request Date *</label>
 
-                            <input
-                                type="date"
-                                id="requestDate"
-                                required
-                            >
+                            <input type="date" id="requestDate" required>
                         </div>
-
 
                         <div class="request-form-group full-width">
                             <label for="requestDescription">
@@ -450,7 +410,6 @@ function renderMaintenanceRequestsPage() {
                         </div>
 
                     </div>
-
 
                     <div class="request-form-footer">
 
@@ -477,8 +436,6 @@ function renderMaintenanceRequestsPage() {
 
         </div>
 
-
-        <!-- Request details modal -->
         <div class="request-modal" id="detailsModal">
 
             <div class="request-modal-box">
@@ -502,8 +459,6 @@ function renderMaintenanceRequestsPage() {
 
         </div>
 
-
-        <!-- Feedback message -->
         <div class="request-message" id="requestMessage"></div>
     `;
 
@@ -520,7 +475,7 @@ function renderMaintenanceRequestsPage() {
 
 function refreshRequestIcons() {
     if (window.lucide) {
-        lucide.createIcons();
+        window.lucide.createIcons();
     }
 }
 
@@ -548,62 +503,46 @@ function renderRequestStatistics() {
         request => request.status === "Completed"
     ).length;
 
-
     statistics.innerHTML = `
 
         <div class="request-stat-card">
-
             <div class="request-stat-top">
                 <div class="request-stat-icon stat-blue">
                     <i data-lucide="clipboard-list"></i>
                 </div>
             </div>
-
             <h3>${total}</h3>
             <p>Total Requests</p>
-
         </div>
 
-
         <div class="request-stat-card">
-
             <div class="request-stat-top">
                 <div class="request-stat-icon stat-orange">
                     <i data-lucide="clock"></i>
                 </div>
             </div>
-
             <h3>${pending}</h3>
             <p>Pending Requests</p>
-
         </div>
 
-
         <div class="request-stat-card">
-
             <div class="request-stat-top">
                 <div class="request-stat-icon stat-purple">
                     <i data-lucide="wrench"></i>
                 </div>
             </div>
-
             <h3>${progress}</h3>
             <p>In Progress</p>
-
         </div>
 
-
         <div class="request-stat-card">
-
             <div class="request-stat-top">
                 <div class="request-stat-icon stat-green">
                     <i data-lucide="check-circle"></i>
                 </div>
             </div>
-
             <h3>${completed}</h3>
             <p>Completed Requests</p>
-
         </div>
 
     `;
@@ -656,7 +595,6 @@ function renderRequestTable() {
     const selectedPriority = document.getElementById("priorityFilter").value;
     const selectedCategory = document.getElementById("categoryFilter").value;
 
-
     const filteredRequests = maintenanceRequests.filter(request => {
 
         const matchesSearch = [
@@ -686,9 +624,7 @@ function renderRequestTable() {
             matchesCategory;
     });
 
-
     if (filteredRequests.length === 0) {
-
         tableBody.innerHTML = `
             <tr>
                 <td colspan="8">
@@ -704,7 +640,6 @@ function renderRequestTable() {
         refreshRequestIcons();
         return;
     }
-
 
     tableBody.innerHTML = filteredRequests.map(request => `
 
@@ -726,13 +661,9 @@ function renderRequestTable() {
                 </div>
             </td>
 
-            <td>
-                ${escapeRequestText(request.building)}
-            </td>
+            <td>${escapeRequestText(request.building)}</td>
 
-            <td>
-                ${escapeRequestText(request.category)}
-            </td>
+            <td>${escapeRequestText(request.category)}</td>
 
             <td>
                 <span class="request-priority ${getPriorityClass(request.priority)}">
@@ -740,9 +671,7 @@ function renderRequestTable() {
                 </span>
             </td>
 
-            <td>
-                ${formatRequestDate(request.date)}
-            </td>
+            <td>${formatRequestDate(request.date)}</td>
 
             <td>
                 <span class="request-status ${getStatusClass(request.status)}">
@@ -854,12 +783,10 @@ function saveNewRequest(event) {
         description: document.getElementById("requestDescription").value.trim()
     };
 
-
     if (Object.values(newRequest).some(value => !String(value).trim())) {
         showRequestMessage("Please complete all required fields.");
         return;
     }
-
 
     maintenanceRequests.unshift(newRequest);
 
@@ -1103,34 +1030,26 @@ function setupRequestEvents() {
     document.getElementById("addRequestButton")
         .addEventListener("click", openRequestModal);
 
-
     document.getElementById("closeRequestModal")
         .addEventListener("click", closeRequestModal);
-
 
     document.getElementById("cancelRequestButton")
         .addEventListener("click", closeRequestModal);
 
-
     document.getElementById("closeDetailsModal")
         .addEventListener("click", closeDetailsModal);
-
 
     document.getElementById("requestForm")
         .addEventListener("submit", saveNewRequest);
 
-
     document.getElementById("requestSearch")
         .addEventListener("input", renderRequestTable);
-
 
     document.getElementById("statusFilter")
         .addEventListener("change", renderRequestTable);
 
-
     document.getElementById("priorityFilter")
         .addEventListener("change", renderRequestTable);
-
 
     document.getElementById("categoryFilter")
         .addEventListener("change", renderRequestTable);
@@ -1193,10 +1112,26 @@ function setupRequestEvents() {
    16. START THE PAGE
 ========================================= */
 
-document.addEventListener("DOMContentLoaded", function () {
+function initializeMaintenanceRequestsPage() {
 
     loadMaintenanceRequests();
 
     renderMaintenanceRequestsPage();
 
-});
+}
+
+
+// Support dynamically loaded page scripts.
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeMaintenanceRequestsPage,
+        { once: true }
+    );
+
+} else {
+
+    initializeMaintenanceRequestsPage();
+
+}
