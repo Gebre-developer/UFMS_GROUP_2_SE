@@ -122,10 +122,16 @@ function createAuthLayout() {
                     </div>
 
                     <h1>UFMS</h1>
-                    <p>University Facility Management System</p>
+
+                    <p>
+                        University Facility Management System
+                    </p>
                 </div>
 
-                <div class="main-content" id="page-content"></div>
+                <div
+                    class="main-content"
+                    id="page-content"
+                ></div>
 
                 <footer class="auth-footer">
                     <p>
