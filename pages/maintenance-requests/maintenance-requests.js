@@ -1,256 +1,209 @@
 
 /* =========================================
    UFMS - MAINTENANCE REQUESTS
-   Frontend demonstration using LocalStorage
+   Data is loaded from and saved to the PHP API.
 ========================================= */
 
-const REQUEST_STORAGE_KEY = "ufms_maintenance_requests";
+const REQUEST_API = `${AUTH_CONFIG.apiBaseUrl}/api`;
 
 let maintenanceRequests = [];
+let requestBuildings = [];
+let availableStaff = [];
 
-/* =========================================
-   1. SAMPLE MAINTENANCE REQUESTS
-========================================= */
-
-const sampleRequests = [
-    {
-        id: "MR-1001",
-        problem: "Water leakage in laboratory",
-        building: "Science Laboratory",
-        room: "Room 204",
-        category: "Plumbing",
-        priority: "High",
-        status: "Pending",
-        requester: "Abebe Worku",
-        assignedTo: "Not assigned",
-        date: "2026-11-25",
-        description: "Water is leaking from the ceiling near the laboratory equipment."
-    },
-    {
-        id: "MR-1002",
-        problem: "Broken classroom lights",
-        building: "Engineering Building",
-        room: "Room 302",
-        category: "Electrical",
-        priority: "Medium",
-        status: "In Progress",
-        requester: "Mekdes Alemayehu",
-        assignedTo: "Dawit Kebede",
-        date: "2026-11-26",
-        description: "Several ceiling lights are not working in the classroom."
-    },
-    {
-        id: "MR-1003",
-        problem: "Damaged classroom chairs",
-        building: "Computer Science Building",
-        room: "Room 105",
-        category: "Furniture",
-        priority: "Low",
-        status: "Completed",
-        requester: "Samuel Bekele",
-        assignedTo: "Tesfaye Tadesse",
-        date: "2026-11-23",
-        description: "Three student chairs need repair."
-    },
-    {
-        id: "MR-1004",
-        problem: "Internet connection problem",
-        building: "Main Administration Building",
-        room: "Office 12",
-        category: "IT Equipment",
-        priority: "Urgent",
-        status: "Pending",
-        requester: "Hana Bekele",
-        assignedTo: "Not assigned",
-        date: "2026-11-27",
-        description: "The office network connection is unavailable."
-    },
-    {
-        id: "MR-1005",
-        problem: "Broken water tap",
-        building: "Student Cafeteria",
-        room: "Ground Floor",
-        category: "Plumbing",
-        priority: "Medium",
-        status: "In Progress",
-        requester: "Abel Getachew",
-        assignedTo: "Kebede Alemu",
-        date: "2026-11-28",
-        description: "The water tap in the washing area is damaged."
-    },
-    {
-        id: "MR-1006",
-        problem: "Window glass damage",
-        building: "University Library",
-        room: "Reading Room",
-        category: "Building Repair",
-        priority: "High",
-        status: "Pending",
-        requester: "Rahel Tesfaye",
-        assignedTo: "Not assigned",
-        date: "2026-11-29",
-        description: "One window glass is cracked and needs replacement."
-    }
-];
-
-
-/* =========================================
-   2. LOAD AND SAVE REQUESTS
-========================================= */
-
-function loadMaintenanceRequests() {
-    try {
-        const savedRequests = localStorage.getItem(REQUEST_STORAGE_KEY);
-
-        if (savedRequests) {
-            const parsedRequests = JSON.parse(savedRequests);
-
-            maintenanceRequests = Array.isArray(parsedRequests)
-                ? parsedRequests
-                : [...sampleRequests];
-        } else {
-            maintenanceRequests = [...sampleRequests];
-            saveMaintenanceRequests();
-        }
-    } catch (error) {
-        console.error("Could not load maintenance requests:", error);
-        maintenanceRequests = [...sampleRequests];
-    }
-}
-
-
-function saveMaintenanceRequests() {
-    try {
-        localStorage.setItem(
-            REQUEST_STORAGE_KEY,
-            JSON.stringify(maintenanceRequests)
-        );
-
-        return true;
-    } catch (error) {
-        console.error("Could not save maintenance requests:", error);
-
-        showRequestMessage(
-            "Unable to save changes. Browser storage may be full."
-        );
-
-        return false;
-    }
-}
-
-
-/* =========================================
-   3. SAFE TEXT AND DATE HELPERS
-========================================= */
+const currentUser = () => getCurrentUser();
 
 function escapeRequestText(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => {
-        const replacements = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        };
-
-        return replacements[character];
-    });
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
 }
 
+function displayStatus(status) {
+    const labels = {
+        pending: "Pending",
+        approved: "Approved",
+        in_progress: "In Progress",
+        completed: "Completed",
+        rejected: "Rejected"
+    };
 
-function formatRequestDate(date) {
-    if (!date) return "-";
+    return labels[String(status || "").toLowerCase()] || status || "Unknown";
+}
 
-    const dateParts = String(date).split("-");
+function displayPriority(priority) {
+    return String(priority || "").charAt(0).toUpperCase() +
+        String(priority || "").slice(1).toLowerCase();
+}
 
-    if (dateParts.length !== 3) {
-        return escapeRequestText(date);
+function formatRequestDate(value) {
+    if (!value) return "-";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return escapeRequestText(value);
     }
 
-    return `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}`;
+    return date.toLocaleDateString();
 }
 
+function showRequestMessage(message) {
+    const messageBox = document.getElementById("requestMessage");
+    if (!messageBox) return;
 
-function getNextRequestId() {
-    const highestNumber = maintenanceRequests.reduce((highest, request) => {
-        const number = Number(String(request.id).replace("MR-", ""));
+    messageBox.textContent = message;
+    messageBox.classList.add("show");
 
-        return Number.isFinite(number)
-            ? Math.max(highest, number)
-            : highest;
-    }, 1000);
+    clearTimeout(window.requestMessageTimer);
 
-    return `MR-${highestNumber + 1}`;
+    window.requestMessageTimer = setTimeout(() => {
+        messageBox.classList.remove("show");
+    }, 3500);
 }
-
 
 /* =========================================
-   4. MAIN PAGE
+   API HELPER
+========================================= */
+
+async function requestApi(endpoint, options = {}) {
+    const response = await fetch(`${REQUEST_API}${endpoint}`, {
+        ...options,
+        credentials: "include",
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || result.success === false) {
+        throw new Error(
+            result.message || "The request could not be completed."
+        );
+    }
+
+    return result;
+}
+
+/* =========================================
+   LOAD DATA FROM NEON THROUGH PHP
+========================================= */
+
+async function loadMaintenanceRequests() {
+    const result = await requestApi("/maintenance-requests");
+
+    maintenanceRequests = result.data?.requests || [];
+
+    renderRequestStatistics();
+    renderRequestTable();
+}
+
+async function loadRequestBuildings() {
+    const result = await requestApi("/buildings");
+
+    requestBuildings = result.data?.buildings || [];
+
+    const buildingSelect = document.getElementById("requestBuilding");
+
+    if (!buildingSelect) return;
+
+    const activeBuildings = requestBuildings.filter(building =>
+        String(building.status).toLowerCase() === "active"
+    );
+
+    buildingSelect.innerHTML = `
+        <option value="">Select Building</option>
+        ${activeBuildings.map(building => `
+            <option value="${Number(building.id)}">
+                ${escapeRequestText(building.name)}
+            </option>
+        `).join("")}
+    `;
+}
+
+async function loadAvailableStaff() {
+    const result = await requestApi("/maintenance-staff");
+
+    const staff = result.data?.staff || [];
+
+    availableStaff = staff.filter(member =>
+        String(member.availability).toLowerCase() === "available" &&
+        String(member.account_status).toLowerCase() === "active"
+    );
+}
+
+/* =========================================
+   PAGE HTML
 ========================================= */
 
 function renderMaintenanceRequestsPage() {
     const pageContent = document.getElementById("page-content");
 
     if (!pageContent) {
-        console.error("The #page-content element was not found.");
+        console.error("#page-content was not found.");
         return;
     }
+
+    const role = currentUser()?.role;
+    const canManage = role === "admin";
+    const canUpdateStatus = role === "admin" || role === "staff";
 
     pageContent.innerHTML = `
         <div class="requests-page">
 
             <div class="requests-heading">
-
                 <div>
                     <h2>Maintenance Requests</h2>
-                    <p>
-                        Monitor, organize and manage university
-                        facility maintenance requests.
-                    </p>
+                    <p>Monitor and manage university facility maintenance requests.</p>
                 </div>
 
                 <button class="request-add-button" id="addRequestButton">
                     <i data-lucide="plus"></i>
                     New Request
                 </button>
-
             </div>
 
             <div class="request-stats" id="requestStatistics"></div>
 
             <div class="requests-content">
-
                 <div class="requests-content-header">
-                    <h3>All Maintenance Requests</h3>
-                    <p>Review and manage submitted facility problems.</p>
+                    <h3>Maintenance Requests</h3>
+                    <p>Requests retrieved from the university database.</p>
                 </div>
 
                 <div class="requests-toolbar">
-
                     <div class="request-search">
                         <i data-lucide="search"></i>
-
-                        <input
-                            type="search"
-                            id="requestSearch"
-                            placeholder="Search by ID, problem or building..."
-                        >
+                        <input type="search" id="requestSearch"
+                            placeholder="Search by ID, problem or building...">
                     </div>
 
                     <select class="request-filter" id="statusFilter">
                         <option value="All">All Statuses</option>
-                        <option value="Pending">Pending</option>
-                        <option value="In Progress">In Progress</option>
-                        <option value="Completed">Completed</option>
-                        <option value="Rejected">Rejected</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="rejected">Rejected</option>
                     </select>
 
                     <select class="request-filter" id="priorityFilter">
                         <option value="All">All Priorities</option>
-                        <option value="Urgent">Urgent</option>
-                        <option value="High">High</option>
-                        <option value="Medium">Medium</option>
-                        <option value="Low">Low</option>
+                        <option value="urgent">Urgent</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
                     </select>
 
                     <select class="request-filter" id="categoryFilter">
@@ -263,13 +216,10 @@ function renderMaintenanceRequestsPage() {
                         <option value="Cleaning">Cleaning</option>
                         <option value="Other">Other</option>
                     </select>
-
                 </div>
 
                 <div class="requests-table-wrapper">
-
                     <table class="requests-table">
-
                         <thead>
                             <tr>
                                 <th>REQUEST ID</th>
@@ -282,79 +232,46 @@ function renderMaintenanceRequestsPage() {
                                 <th>ACTIONS</th>
                             </tr>
                         </thead>
-
                         <tbody id="requestsTableBody"></tbody>
-
                     </table>
-
                 </div>
-
             </div>
-
         </div>
 
         <div class="request-modal" id="requestModal">
-
             <div class="request-modal-box">
-
                 <div class="request-modal-header">
                     <h3>New Maintenance Request</h3>
-
-                    <button
-                        type="button"
-                        class="request-close"
-                        id="closeRequestModal"
-                        aria-label="Close"
-                    >
-                        &times;
-                    </button>
+                    <button type="button" class="request-close"
+                        id="closeRequestModal" aria-label="Close">&times;</button>
                 </div>
 
                 <form class="request-form" id="requestForm">
-
                     <div class="request-form-grid">
 
                         <div class="request-form-group full-width">
                             <label for="requestProblem">Problem Title *</label>
-
-                            <input
-                                type="text"
-                                id="requestProblem"
-                                maxlength="100"
-                                placeholder="Example: Broken classroom lights"
-                                required
-                            >
+                            <input type="text" id="requestProblem"
+                                maxlength="180" required
+                                placeholder="Example: Broken classroom lights">
                         </div>
 
                         <div class="request-form-group">
                             <label for="requestBuilding">Building *</label>
-
                             <select id="requestBuilding" required>
-                                <option value="">Select Building</option>
-                                <option>Main Administration Building</option>
-                                <option>Engineering Building</option>
-                                <option>University Library</option>
-                                <option>Computer Science Building</option>
-                                <option>Student Cafeteria</option>
-                                <option>Science Laboratory</option>
+                                <option value="">Loading buildings...</option>
                             </select>
                         </div>
 
                         <div class="request-form-group">
                             <label for="requestRoom">Room / Location *</label>
-
-                            <input
-                                type="text"
-                                id="requestRoom"
-                                maxlength="60"
-                                placeholder="Example: Room 204"
-                                required
-                            >
+                            <input type="text" id="requestRoom"
+                                maxlength="150" required
+                                placeholder="Example: Room 204">
                         </div>
 
                         <div class="request-form-group">
                             <label for="requestCategory">Category *</label>
-
                             <select id="requestCategory" required>
                                 <option value="">Select Category</option>
                                 <option>Plumbing</option>
@@ -369,150 +286,79 @@ function renderMaintenanceRequestsPage() {
 
                         <div class="request-form-group">
                             <label for="requestPriority">Priority *</label>
-
                             <select id="requestPriority" required>
-                                <option value="Low">Low</option>
-                                <option value="Medium" selected>Medium</option>
-                                <option value="High">High</option>
-                                <option value="Urgent">Urgent</option>
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
                             </select>
                         </div>
 
-                        <div class="request-form-group">
-                            <label for="requesterName">Requester Name *</label>
-
-                            <input
-                                type="text"
-                                id="requesterName"
-                                maxlength="80"
-                                placeholder="Enter full name"
-                                required
-                            >
-                        </div>
-
-                        <div class="request-form-group">
-                            <label for="requestDate">Request Date *</label>
-
-                            <input type="date" id="requestDate" required>
-                        </div>
-
                         <div class="request-form-group full-width">
-                            <label for="requestDescription">
-                                Problem Description *
-                            </label>
-
-                            <textarea
-                                id="requestDescription"
-                                maxlength="1000"
-                                placeholder="Explain the problem in detail..."
-                                required
-                            ></textarea>
+                            <label for="requestDescription">Problem Description *</label>
+                            <textarea id="requestDescription"
+                                maxlength="5000" required
+                                placeholder="Explain the problem in detail..."></textarea>
                         </div>
-
                     </div>
 
                     <div class="request-form-footer">
-
-                        <button
-                            type="button"
-                            class="request-cancel-button"
-                            id="cancelRequestButton"
-                        >
-                            Cancel
-                        </button>
-
-                        <button
-                            type="submit"
-                            class="request-save-button"
-                        >
-                            Submit Request
-                        </button>
-
+                        <button type="button" class="request-cancel-button"
+                            id="cancelRequestButton">Cancel</button>
+                        <button type="submit" class="request-save-button"
+                            id="submitRequestButton">Submit Request</button>
                     </div>
-
                 </form>
-
             </div>
-
         </div>
 
         <div class="request-modal" id="detailsModal">
-
             <div class="request-modal-box">
-
                 <div class="request-modal-header">
                     <h3>Request Details</h3>
-
-                    <button
-                        type="button"
-                        class="request-close"
-                        id="closeDetailsModal"
-                        aria-label="Close"
-                    >
-                        &times;
-                    </button>
+                    <button type="button" class="request-close"
+                        id="closeDetailsModal" aria-label="Close">&times;</button>
                 </div>
-
                 <div class="request-details" id="requestDetailsContent"></div>
-
             </div>
-
         </div>
 
         <div class="request-message" id="requestMessage"></div>
     `;
 
-    renderRequestStatistics();
-    renderRequestTable();
     setupRequestEvents();
     refreshRequestIcons();
 }
 
-
 /* =========================================
-   5. REFRESH ICONS
+   ICONS AND STATISTICS
 ========================================= */
 
 function refreshRequestIcons() {
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
+    if (window.lucide) window.lucide.createIcons();
 }
-
-
-/* =========================================
-   6. STATISTICS
-========================================= */
 
 function renderRequestStatistics() {
     const statistics = document.getElementById("requestStatistics");
-
     if (!statistics) return;
 
     const total = maintenanceRequests.length;
-
-    const pending = maintenanceRequests.filter(
-        request => request.status === "Pending"
+    const pending = maintenanceRequests.filter(r => r.status === "pending").length;
+    const progress = maintenanceRequests.filter(r =>
+        ["approved", "in_progress"].includes(r.status)
     ).length;
-
-    const progress = maintenanceRequests.filter(
-        request => request.status === "In Progress"
-    ).length;
-
-    const completed = maintenanceRequests.filter(
-        request => request.status === "Completed"
+    const completed = maintenanceRequests.filter(r =>
+        r.status === "completed"
     ).length;
 
     statistics.innerHTML = `
-
         <div class="request-stat-card">
             <div class="request-stat-top">
                 <div class="request-stat-icon stat-blue">
                     <i data-lucide="clipboard-list"></i>
                 </div>
             </div>
-            <h3>${total}</h3>
-            <p>Total Requests</p>
+            <h3>${total}</h3><p>Total Requests</p>
         </div>
 
         <div class="request-stat-card">
@@ -521,8 +367,7 @@ function renderRequestStatistics() {
                     <i data-lucide="clock"></i>
                 </div>
             </div>
-            <h3>${pending}</h3>
-            <p>Pending Requests</p>
+            <h3>${pending}</h3><p>Pending Requests</p>
         </div>
 
         <div class="request-stat-card">
@@ -531,8 +376,7 @@ function renderRequestStatistics() {
                     <i data-lucide="wrench"></i>
                 </div>
             </div>
-            <h3>${progress}</h3>
-            <p>In Progress</p>
+            <h3>${progress}</h3><p>Active Requests</p>
         </div>
 
         <div class="request-stat-card">
@@ -541,51 +385,38 @@ function renderRequestStatistics() {
                     <i data-lucide="check-circle"></i>
                 </div>
             </div>
-            <h3>${completed}</h3>
-            <p>Completed Requests</p>
+            <h3>${completed}</h3><p>Completed Requests</p>
         </div>
-
     `;
 
     refreshRequestIcons();
 }
 
-
-/* =========================================
-   7. STATUS AND PRIORITY CLASSES
-========================================= */
-
 function getStatusClass(status) {
-    const classes = {
-        "Pending": "status-pending",
-        "In Progress": "status-progress",
-        "Completed": "status-completed",
-        "Rejected": "status-rejected"
-    };
-
-    return classes[status] || "status-pending";
+    return ({
+        pending: "status-pending",
+        approved: "status-progress",
+        in_progress: "status-progress",
+        completed: "status-completed",
+        rejected: "status-rejected"
+    })[status] || "status-pending";
 }
-
 
 function getPriorityClass(priority) {
-    const classes = {
-        "Low": "priority-low",
-        "Medium": "priority-medium",
-        "High": "priority-high",
-        "Urgent": "priority-urgent"
-    };
-
-    return classes[priority] || "priority-medium";
+    return ({
+        low: "priority-low",
+        medium: "priority-medium",
+        high: "priority-high",
+        urgent: "priority-urgent"
+    })[String(priority).toLowerCase()] || "priority-medium";
 }
 
-
 /* =========================================
-   8. RENDER REQUEST TABLE
+   RENDER TABLE
 ========================================= */
 
 function renderRequestTable() {
     const tableBody = document.getElementById("requestsTableBody");
-
     if (!tableBody) return;
 
     const searchText = document.getElementById("requestSearch")
@@ -596,437 +427,351 @@ function renderRequestTable() {
     const selectedCategory = document.getElementById("categoryFilter").value;
 
     const filteredRequests = maintenanceRequests.filter(request => {
+        const requestCode = request.request_code || request.id;
 
         const matchesSearch = [
-            request.id,
-            request.problem,
-            request.building,
-            request.requester
+            requestCode,
+            request.title,
+            request.building_name,
+            request.location,
+            request.reporter_name
         ].some(value =>
             String(value || "").toLowerCase().includes(searchText)
         );
 
-        const matchesStatus =
-            selectedStatus === "All" ||
-            request.status === selectedStatus;
-
-        const matchesPriority =
-            selectedPriority === "All" ||
-            request.priority === selectedPriority;
-
-        const matchesCategory =
-            selectedCategory === "All" ||
-            request.category === selectedCategory;
-
         return matchesSearch &&
-            matchesStatus &&
-            matchesPriority &&
-            matchesCategory;
+            (selectedStatus === "All" || request.status === selectedStatus) &&
+            (selectedPriority === "All" ||
+                String(request.priority).toLowerCase() === selectedPriority) &&
+            (selectedCategory === "All" || request.category === selectedCategory);
     });
 
-    if (filteredRequests.length === 0) {
+    if (!filteredRequests.length) {
         tableBody.innerHTML = `
             <tr>
                 <td colspan="8">
                     <div class="request-empty">
                         <i data-lucide="inbox"></i>
                         <h4>No requests found</h4>
-                        <p>Try changing your search or filters.</p>
+                        <p>There are no requests matching your search.</p>
                     </div>
                 </td>
             </tr>
         `;
-
         refreshRequestIcons();
         return;
     }
 
-    tableBody.innerHTML = filteredRequests.map(request => `
+    const role = currentUser()?.role;
 
-        <tr>
+    tableBody.innerHTML = filteredRequests.map(request => {
+        const requestCode = request.request_code || `REQ-${request.id}`;
+        const canManage = role === "admin";
+        const canUpdate = role === "admin" || role === "staff";
 
-            <td>
-                <span class="request-id">
-                    ${escapeRequestText(request.id)}
-                </span>
-            </td>
+        return `
+            <tr>
+                <td>
+                    <span class="request-id">
+                        ${escapeRequestText(requestCode)}
+                    </span>
+                </td>
 
-            <td>
-                <div class="request-problem">
-                    ${escapeRequestText(request.problem)}
-                </div>
+                <td>
+                    <div class="request-problem">
+                        ${escapeRequestText(request.title)}
+                    </div>
+                    <div class="request-location">
+                        ${escapeRequestText(request.location)}
+                    </div>
+                </td>
 
-                <div class="request-location">
-                    ${escapeRequestText(request.room)}
-                </div>
-            </td>
+                <td>${escapeRequestText(request.building_name)}</td>
+                <td>${escapeRequestText(request.category)}</td>
 
-            <td>${escapeRequestText(request.building)}</td>
+                <td>
+                    <span class="request-priority ${getPriorityClass(request.priority)}">
+                        ${escapeRequestText(displayPriority(request.priority))}
+                    </span>
+                </td>
 
-            <td>${escapeRequestText(request.category)}</td>
+                <td>${formatRequestDate(request.created_at)}</td>
 
-            <td>
-                <span class="request-priority ${getPriorityClass(request.priority)}">
-                    ${escapeRequestText(request.priority)}
-                </span>
-            </td>
+                <td>
+                    <span class="request-status ${getStatusClass(request.status)}">
+                        ${escapeRequestText(displayStatus(request.status))}
+                    </span>
+                </td>
 
-            <td>${formatRequestDate(request.date)}</td>
+                <td>
+                    <div class="request-actions">
+                        <button type="button" class="request-action-button"
+                            data-action="view" data-id="${Number(request.id)}"
+                            title="View details">
+                            <i data-lucide="eye"></i>
+                        </button>
 
-            <td>
-                <span class="request-status ${getStatusClass(request.status)}">
-                    ${escapeRequestText(request.status)}
-                </span>
-            </td>
+                        ${canUpdate ? `
+                            <button type="button" class="request-action-button"
+                                data-action="update" data-id="${Number(request.id)}"
+                                title="Update status">
+                                <i data-lucide="refresh-cw"></i>
+                            </button>
+                        ` : ""}
 
-            <td>
-                <div class="request-actions">
-
-                    <button
-                        type="button"
-                        class="request-action-button"
-                        data-action="view"
-                        data-id="${escapeRequestText(request.id)}"
-                        title="View details"
-                        aria-label="View request details"
-                    >
-                        <i data-lucide="eye"></i>
-                    </button>
-
-                    <button
-                        type="button"
-                        class="request-action-button"
-                        data-action="update"
-                        data-id="${escapeRequestText(request.id)}"
-                        title="Update status"
-                        aria-label="Update request status"
-                    >
-                        <i data-lucide="refresh-cw"></i>
-                    </button>
-
-                    <button
-                        type="button"
-                        class="request-action-button"
-                        data-action="assign"
-                        data-id="${escapeRequestText(request.id)}"
-                        title="Assign staff"
-                        aria-label="Assign maintenance staff"
-                    >
-                        <i data-lucide="user-round"></i>
-                    </button>
-
-                </div>
-            </td>
-
-        </tr>
-
-    `).join("");
+                        ${canManage && request.status === "pending" &&
+                !request.assigned_to ? `
+                            <button type="button" class="request-action-button"
+                                data-action="assign" data-id="${Number(request.id)}"
+                                title="Assign staff">
+                                <i data-lucide="user-round"></i>
+                            </button>
+                        ` : ""}
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join("");
 
     refreshRequestIcons();
 }
 
-
 /* =========================================
-   9. OPEN AND CLOSE MODALS
+   MODALS
 ========================================= */
 
 function openRequestModal() {
-    const modal = document.getElementById("requestModal");
-
     document.getElementById("requestForm").reset();
-
-    document.getElementById("requestDate").value =
-        new Date().toLocaleDateString("en-CA");
-
-    modal.classList.add("show");
+    document.getElementById("requestModal").classList.add("show");
 }
-
 
 function closeRequestModal() {
     document.getElementById("requestModal").classList.remove("show");
 }
 
-
 function closeDetailsModal() {
     document.getElementById("detailsModal").classList.remove("show");
 }
 
-
 /* =========================================
-   10. ADD NEW REQUEST
+   CREATE REQUEST IN NEON
 ========================================= */
 
-function saveNewRequest(event) {
+async function saveNewRequest(event) {
     event.preventDefault();
 
-    const newRequest = {
-        id: getNextRequestId(),
+    const submitButton = document.getElementById("submitRequestButton");
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting...";
 
-        problem: document.getElementById("requestProblem").value.trim(),
-
-        building: document.getElementById("requestBuilding").value,
-
-        room: document.getElementById("requestRoom").value.trim(),
-
+    const requestData = {
+        building_id: Number(document.getElementById("requestBuilding").value),
+        location: document.getElementById("requestRoom").value.trim(),
         category: document.getElementById("requestCategory").value,
-
         priority: document.getElementById("requestPriority").value,
-
-        status: "Pending",
-
-        requester: document.getElementById("requesterName").value.trim(),
-
-        assignedTo: "Not assigned",
-
-        date: document.getElementById("requestDate").value,
-
+        title: document.getElementById("requestProblem").value.trim(),
         description: document.getElementById("requestDescription").value.trim()
     };
 
-    if (Object.values(newRequest).some(value => !String(value).trim())) {
+    if (
+        !requestData.building_id ||
+        !requestData.location ||
+        !requestData.category ||
+        !requestData.title ||
+        !requestData.description
+    ) {
         showRequestMessage("Please complete all required fields.");
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Request";
         return;
     }
 
-    maintenanceRequests.unshift(newRequest);
+    try {
+        await requestApi("/maintenance-requests", {
+            method: "POST",
+            body: JSON.stringify(requestData)
+        });
 
-    if (!saveMaintenanceRequests()) {
-        maintenanceRequests.shift();
-        return;
+        closeRequestModal();
+        document.getElementById("requestForm").reset();
+
+        await loadMaintenanceRequests();
+
+        showRequestMessage("Maintenance request saved successfully.");
+
+    } catch (error) {
+        showRequestMessage(error.message);
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Submit Request";
     }
-
-    closeRequestModal();
-
-    renderRequestStatistics();
-    renderRequestTable();
-
-    showRequestMessage("Maintenance request added successfully.");
 }
 
-
 /* =========================================
-   11. VIEW REQUEST DETAILS
+   VIEW REQUEST DETAILS
 ========================================= */
 
 function viewRequestDetails(requestId) {
     const request = maintenanceRequests.find(
-        item => item.id === requestId
+        item => Number(item.id) === Number(requestId)
     );
 
     if (!request) return;
 
-    const detailsContent = document.getElementById("requestDetailsContent");
+    const details = [
+        ["Request ID", request.request_code],
+        ["Problem", request.title],
+        ["Building", request.building_name],
+        ["Room / Location", request.location],
+        ["Category", request.category],
+        ["Priority", displayPriority(request.priority)],
+        ["Status", displayStatus(request.status)],
+        ["Requester", request.reporter_name],
+        ["Assigned Staff", request.assigned_staff_name || "Not assigned"],
+        ["Date", formatRequestDate(request.created_at)],
+        ["Description", request.description]
+    ];
 
-    detailsContent.innerHTML = `
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Request ID</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.id)}
+    document.getElementById("requestDetailsContent").innerHTML =
+        details.map(([label, value]) => `
+            <div class="request-detail-row">
+                <div class="request-detail-label">
+                    ${escapeRequestText(label)}
+                </div>
+                <div class="request-detail-value">
+                    ${escapeRequestText(value || "-")}
+                </div>
             </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Problem</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.problem)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Building</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.building)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Room</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.room)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Category</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.category)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Priority</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.priority)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Status</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.status)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Requester</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.requester)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Assigned Staff</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.assignedTo)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Date</div>
-            <div class="request-detail-value">
-                ${formatRequestDate(request.date)}
-            </div>
-        </div>
-
-        <div class="request-detail-row">
-            <div class="request-detail-label">Description</div>
-            <div class="request-detail-value">
-                ${escapeRequestText(request.description)}
-            </div>
-        </div>
-
-    `;
+        `).join("");
 
     document.getElementById("detailsModal").classList.add("show");
 }
 
-
 /* =========================================
-   12. UPDATE REQUEST STATUS
+   UPDATE REQUEST STATUS THROUGH PHP
 ========================================= */
 
-function updateRequestStatus(requestId) {
+async function updateRequestStatus(requestId) {
     const request = maintenanceRequests.find(
-        item => item.id === requestId
+        item => Number(item.id) === Number(requestId)
     );
 
     if (!request) return;
 
-    const availableStatuses = [
-        "Pending",
-        "In Progress",
-        "Completed",
-        "Rejected"
-    ];
+    const role = currentUser()?.role;
 
-    const newStatus = prompt(
-        `Current status: ${request.status}\n\nEnter a new status:\nPending, In Progress, Completed, Rejected`
+    const options = role === "admin"
+        ? [
+            ["pending", "Pending"],
+            ["approved", "Approved"],
+            ["in_progress", "In Progress"],
+            ["completed", "Completed"],
+            ["rejected", "Rejected"]
+        ]
+        : [
+            ["in_progress", "In Progress"],
+            ["completed", "Completed"]
+        ];
+
+    const choice = prompt(
+        `Current status: ${displayStatus(request.status)}\n\n` +
+        `Enter one of these statuses:\n` +
+        options.map(item => item[1]).join(", ")
     );
 
-    if (newStatus === null) return;
+    if (choice === null) return;
 
-    const selectedStatus = availableStatuses.find(
-        status => status.toLowerCase() === newStatus.trim().toLowerCase()
+    const selected = options.find(item =>
+        item[1].toLowerCase() === choice.trim().toLowerCase()
     );
 
-    if (!selectedStatus) {
-        showRequestMessage("Please enter a valid status.");
+    if (!selected) {
+        showRequestMessage("That status is not available.");
         return;
     }
 
-    const oldStatus = request.status;
-    request.status = selectedStatus;
+    try {
+        await requestApi("/maintenance-requests/status", {
+            method: "PUT",
+            body: JSON.stringify({
+                request_id: Number(request.id),
+                status: selected[0]
+            })
+        });
 
-    if (!saveMaintenanceRequests()) {
-        request.status = oldStatus;
-        return;
+        await loadMaintenanceRequests();
+        showRequestMessage("Request status updated successfully.");
+
+    } catch (error) {
+        showRequestMessage(error.message);
     }
-
-    renderRequestStatistics();
-    renderRequestTable();
-
-    showRequestMessage("Request status updated successfully.");
 }
 
-
 /* =========================================
-   13. ASSIGN MAINTENANCE STAFF
+   ASSIGN REAL STAFF MEMBER
 ========================================= */
 
-function assignMaintenanceStaff(requestId) {
+async function assignMaintenanceStaff(requestId) {
     const request = maintenanceRequests.find(
-        item => item.id === requestId
+        item => Number(item.id) === Number(requestId)
     );
 
     if (!request) return;
 
-    const staffName = prompt(
-        "Enter the name of the maintenance staff member:",
-        request.assignedTo === "Not assigned"
-            ? ""
-            : request.assignedTo
-    );
+    try {
+        await loadAvailableStaff();
 
-    if (staffName === null) return;
+        if (!availableStaff.length) {
+            showRequestMessage("There are no available maintenance staff.");
+            return;
+        }
 
-    const cleanName = staffName.trim();
+        const staffOptions = availableStaff.map(member =>
+            `${member.id}: ${member.full_name}`
+        );
 
-    if (!cleanName) {
-        showRequestMessage("Please enter a staff member's name.");
-        return;
+        const selectedStaff = prompt(
+            "Enter the staff ID to assign:\n\n" +
+            staffOptions.join("\n")
+        );
+
+        if (selectedStaff === null) return;
+
+        const staffId = Number(selectedStaff.trim());
+
+        const staffMember = availableStaff.find(
+            member => Number(member.id) === staffId
+        );
+
+        if (!staffMember) {
+            showRequestMessage("Please enter a valid staff ID from the list.");
+            return;
+        }
+
+        await requestApi("/maintenance-requests/assign", {
+            method: "PUT",
+            body: JSON.stringify({
+                request_id: Number(request.id),
+                staff_id: staffId
+            })
+        });
+
+        await loadMaintenanceRequests();
+
+        showRequestMessage(
+            `Request assigned to ${staffMember.full_name}.`
+        );
+
+    } catch (error) {
+        showRequestMessage(error.message);
     }
-
-    const oldStaffName = request.assignedTo;
-    const oldStatus = request.status;
-
-    request.assignedTo = cleanName;
-
-    if (request.status === "Pending") {
-        request.status = "In Progress";
-    }
-
-    if (!saveMaintenanceRequests()) {
-        request.assignedTo = oldStaffName;
-        request.status = oldStatus;
-        return;
-    }
-
-    renderRequestStatistics();
-    renderRequestTable();
-
-    showRequestMessage("Maintenance staff assigned successfully.");
 }
 
-
 /* =========================================
-   14. FEEDBACK MESSAGE
-========================================= */
-
-function showRequestMessage(message) {
-    const messageBox = document.getElementById("requestMessage");
-
-    if (!messageBox) return;
-
-    messageBox.textContent = message;
-    messageBox.classList.add("show");
-
-    if (window.requestMessageTimer) {
-        clearTimeout(window.requestMessageTimer);
-    }
-
-    window.requestMessageTimer = setTimeout(() => {
-        messageBox.classList.remove("show");
-    }, 3000);
-}
-
-
-/* =========================================
-   15. SETUP PAGE EVENTS
+   EVENTS
 ========================================= */
 
 function setupRequestEvents() {
-
     document.getElementById("addRequestButton")
         .addEventListener("click", openRequestModal);
 
@@ -1054,84 +799,51 @@ function setupRequestEvents() {
     document.getElementById("categoryFilter")
         .addEventListener("change", renderRequestTable);
 
-
-    // Handle table action buttons.
     document.getElementById("requestsTableBody")
         .addEventListener("click", event => {
+            const button = event.target.closest("[data-action]");
+            if (!button) return;
 
-            const actionButton = event.target.closest("[data-action]");
+            const action = button.dataset.action;
+            const requestId = Number(button.dataset.id);
 
-            if (!actionButton) return;
-
-            const action = actionButton.dataset.action;
-            const requestId = actionButton.dataset.id;
-
-            if (action === "view") {
-                viewRequestDetails(requestId);
-            }
-
-            if (action === "update") {
-                updateRequestStatus(requestId);
-            }
-
-            if (action === "assign") {
-                assignMaintenanceStaff(requestId);
-            }
-
+            if (action === "view") viewRequestDetails(requestId);
+            if (action === "update") updateRequestStatus(requestId);
+            if (action === "assign") assignMaintenanceStaff(requestId);
         });
 
-
-    // Close modals when clicking outside the modal box.
     document.querySelectorAll(".request-modal").forEach(modal => {
-
         modal.addEventListener("click", event => {
-
             if (event.target === modal) {
                 modal.classList.remove("show");
             }
-
         });
-
     });
 
-
-    // Close an open modal using Escape.
     document.addEventListener("keydown", event => {
-
         if (event.key === "Escape") {
             document.querySelectorAll(".request-modal.show")
                 .forEach(modal => modal.classList.remove("show"));
         }
-
     });
-
 }
-
 
 /* =========================================
-   16. START THE PAGE
+   INITIALIZE PAGE
 ========================================= */
 
-function initializeMaintenanceRequestsPage() {
-
-    loadMaintenanceRequests();
-
+async function initializeMaintenanceRequestsPage() {
     renderMaintenanceRequestsPage();
 
+    try {
+        await Promise.all([
+            loadMaintenanceRequests(),
+            loadRequestBuildings()
+        ]);
+    } catch (error) {
+        console.error("Maintenance requests loading error:", error);
+        showRequestMessage(error.message);
+    }
 }
 
-
-// Support dynamically loaded page scripts.
-if (document.readyState === "loading") {
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        initializeMaintenanceRequestsPage,
-        { once: true }
-    );
-
-} else {
-
-    initializeMaintenanceRequestsPage();
-
-}
+initializeMaintenanceRequestsPage();
