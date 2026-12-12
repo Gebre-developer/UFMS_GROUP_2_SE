@@ -4,7 +4,10 @@
 // =====================================
 
 
-// Display login form
+// =====================================
+// DISPLAY LOGIN FORM
+// =====================================
+
 function displayLogin() {
     const mainContent = document.querySelector(".main-content");
 
@@ -124,17 +127,20 @@ function displayLogin() {
 
     `);
 
-    // Initialize icons
+    // Initialize Lucide icons.
+
     if (window.lucide) {
-        lucide.createIcons();
+        window.lucide.createIcons();
     }
 
-    // Get form elements
+    // Get form elements.
+
     const loginForm = document.getElementById("loginForm");
     const toggleButton = document.getElementById("togglePassword");
     const forgotPassword = document.getElementById("forgotPassword");
 
-    // Attach event listeners
+    // Attach event listeners.
+
     if (loginForm) {
         loginForm.addEventListener("submit", handleLogin);
     }
@@ -157,7 +163,9 @@ function togglePassword() {
     const passwordInput = document.getElementById("password");
     const toggleButton = document.getElementById("togglePassword");
 
-    if (!passwordInput || !toggleButton) return;
+    if (!passwordInput || !toggleButton) {
+        return;
+    }
 
     const isHidden = passwordInput.type === "password";
 
@@ -173,7 +181,7 @@ function togglePassword() {
     );
 
     if (window.lucide) {
-        lucide.createIcons();
+        window.lucide.createIcons();
     }
 }
 
@@ -185,10 +193,19 @@ function togglePassword() {
 async function handleLogin(event) {
     event.preventDefault();
 
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
     const loginButton = document.getElementById("loginButton");
+
+    if (!emailInput || !passwordInput || !loginButton) {
+        console.error("Login form elements were not found.");
+        return;
+    }
+
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+
+    // Validate input fields.
 
     if (!email || !password) {
         showLoginMessage(
@@ -198,22 +215,28 @@ async function handleLogin(event) {
         return;
     }
 
-    // Prevent repeated submissions
-    if (loginButton.disabled) return;
+    // Prevent repeated submissions.
+
+    if (loginButton.disabled) {
+        return;
+    }
 
     loginButton.disabled = true;
     loginButton.textContent = "Signing in...";
 
     showLoginMessage(
-        "Checking your account...",
+        "Connecting to the server...",
         "success"
     );
 
     try {
-        // Send login details to the backend
+
+        // Send login credentials to the PHP backend.
+
         const user = await loginUser(email, password);
 
-        // Validate the role returned by the server
+        // Validate the account role.
+
         const allowedRoles = [
             "student",
             "faculty",
@@ -221,26 +244,35 @@ async function handleLogin(event) {
             "admin"
         ];
 
-        if (!user || !allowedRoles.includes(user.role)) {
-            window.currentUser = null;
-
+        if (!user || !user.role) {
             throw new Error(
-                "Your account has an invalid role. Please contact the administrator."
+                "The server did not return valid user information."
             );
         }
+
+        if (!allowedRoles.includes(user.role)) {
+            throw new Error(
+                "Your account role is not recognized. Please contact the administrator."
+            );
+        }
+
+        // Save authenticated user in memory.
+
+        window.currentUser = user;
 
         showLoginMessage(
             "Login successful. Redirecting to your dashboard...",
             "success"
         );
 
-        // Open the dashboard
+        // Redirect to dashboard.
+
         window.location.href = "../dashboard/dashboard.html";
 
     } catch (error) {
+
         console.error("Login error:", error);
 
-        // Clear temporary user information after failure
         window.currentUser = null;
 
         showLoginMessage(
@@ -249,7 +281,9 @@ async function handleLogin(event) {
         );
 
     } finally {
-        // Allow another attempt if the page remains open
+
+        // Restore button if the page remains open.
+
         loginButton.disabled = false;
         loginButton.textContent = "Sign In";
     }
@@ -277,7 +311,9 @@ function handleForgotPassword(event) {
 function showLoginMessage(message, type) {
     const messageBox = document.getElementById("loginMessage");
 
-    if (!messageBox) return;
+    if (!messageBox) {
+        return;
+    }
 
     messageBox.textContent = message;
     messageBox.className = `login-message ${type}`;

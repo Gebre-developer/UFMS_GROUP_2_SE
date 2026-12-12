@@ -8,6 +8,11 @@ This file manages user authentication
 and communication with the PHP backend.
 */
 
+
+// =====================================
+// API CONFIGURATION
+// =====================================
+
 const AUTH_CONFIG = {
     apiBaseUrl: "https://ufms-pl4j.onrender.com",
 
@@ -20,11 +25,9 @@ const AUTH_CONFIG = {
 };
 
 
-/*
-========================================
-CURRENT USER
-========================================
-*/
+// =====================================
+// CURRENT USER
+// =====================================
 
 function getCurrentUser() {
     return window.currentUser || null;
@@ -41,62 +44,125 @@ function getCurrentUserRole() {
 }
 
 
-/*
-========================================
-BACKEND REQUEST
-========================================
-*/
+// =====================================
+// BACKEND REQUEST
+// =====================================
 
 async function authRequest(endpoint, options = {}) {
 
-    const response = await fetch(
-        `${AUTH_CONFIG.apiBaseUrl}${endpoint}`,
-        {
+    let response;
+
+    try {
+
+        const requestOptions = {
             ...options,
             credentials: "include",
             headers: {
-                "Content-Type": "application/json",
+                "Accept": "application/json",
                 ...options.headers
             }
+        };
+
+        // Add JSON content type when sending a request body.
+
+        if (options.body) {
+            requestOptions.headers["Content-Type"] =
+                "application/json";
         }
-    );
 
-    let result = {};
+        response = await fetch(
+            `${AUTH_CONFIG.apiBaseUrl}${endpoint}`,
+            requestOptions
+        );
 
-    try {
-        result = await response.json();
-    } catch {
-        throw new Error("The server returned an invalid response.");
-    }
+    } catch (error) {
 
-    if (!response.ok) {
+        console.error("Backend connection failed:", error);
+
         throw new Error(
-            result.message || "Authentication request failed."
+            "Cannot connect to the UFMS server. Please check your internet connection and try again."
         );
     }
 
-    // PHP returns user information inside result.data.
-    // Make it available directly as result.user.
-    if (result.data && typeof result.data === "object") {
-        result = {
-            ...result,
-            ...result.data
-        };
+
+    // Read the response as text first.
+
+    const responseText = await response.text();
+
+    let result;
+
+    try {
+
+        result = responseText
+            ? JSON.parse(responseText)
+            : {};
+
+    } catch (error) {
+
+        console.error("Invalid backend response:", {
+            status: response.status,
+            response: responseText.slice(0, 500)
+        });
+
+        throw new Error(
+            `The backend returned an invalid response (HTTP ${response.status}). Check the Render logs.`
+        );
     }
 
-    return result;
+
+    // Handle HTTP errors.
+
+    if (!response.ok) {
+
+        console.error("Backend request failed:", {
+            status: response.status,
+            response: result
+        });
+
+        throw new Error(
+            result.message ||
+            `Server request failed with HTTP ${response.status}.`
+        );
+    }
+
+
+    // Handle unsuccessful API responses.
+
+    if (result.success === false) {
+
+        throw new Error(
+            result.message || "The request was unsuccessful."
+        );
+    }
+
+
+    // Normalize PHP response data.
+
+    const data =
+        result.data && typeof result.data === "object"
+            ? result.data
+            : {};
+
+    return {
+        ...result,
+        ...data,
+
+        user:
+            result.user ||
+            data.user ||
+            null
+    };
 }
 
 
-/*
-========================================
-CHECK SESSION WITH BACKEND
-========================================
-*/
+// =====================================
+// CHECK AUTHENTICATION SESSION
+// =====================================
 
 async function checkAuthSession() {
 
     try {
+
         const result = await authRequest(
             AUTH_CONFIG.endpoints.currentUser
         );
@@ -124,18 +190,23 @@ async function checkAuthSession() {
 }
 
 
-/*
-========================================
-LOGIN
-========================================
-*/
+// =====================================
+// LOGIN USER
+// =====================================
 
 async function loginUser(email, password) {
+
+    if (!email || !password) {
+        throw new Error(
+            "Email and password are required."
+        );
+    }
 
     const result = await authRequest(
         AUTH_CONFIG.endpoints.login,
         {
             method: "POST",
+
             body: JSON.stringify({
                 email: email,
                 password: password
@@ -143,11 +214,17 @@ async function loginUser(email, password) {
         }
     );
 
+
+    // Make sure the backend returned user information.
+
     if (!result.user) {
+
         throw new Error(
-            "The server did not return user information."
+            "Login response did not contain user information."
         );
     }
+
+    // Save authenticated user in memory.
 
     window.currentUser = result.user;
 
@@ -155,11 +232,9 @@ async function loginUser(email, password) {
 }
 
 
-/*
-========================================
-LOGOUT
-========================================
-*/
+// =====================================
+// LOGOUT USER
+// =====================================
 
 async function logoutUser() {
 
@@ -174,16 +249,16 @@ async function logoutUser() {
 
     } finally {
 
+        // Clear local authentication state.
+
         window.currentUser = null;
     }
 }
 
 
-/*
-========================================
-REGISTRATION
-========================================
-*/
+// =====================================
+// REGISTER USER
+// =====================================
 
 async function registerUser(userData) {
 
@@ -191,6 +266,7 @@ async function registerUser(userData) {
         AUTH_CONFIG.endpoints.register,
         {
             method: "POST",
+
             body: JSON.stringify(userData)
         }
     );
