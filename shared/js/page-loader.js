@@ -15,14 +15,26 @@ async function initializeUFMSPage() {
     const app = document.getElementById("app");
 
     if (!app) {
-
-        console.error("UFMS application container was not found.");
-
+        console.error(
+            "UFMS application container was not found."
+        );
         return;
     }
 
+    // Prevent multiple initialization attempts.
+    if (app.dataset.initialized === "true") {
+        console.warn("UFMS page is already initialized.");
+        return;
+    }
 
-    // Read page configuration.
+    app.dataset.initialized = "true";
+
+
+    /*
+    ==========================================
+    2. READ PAGE CONFIGURATION
+    ==========================================
+    */
 
     const pageTitle = app.dataset.pageTitle;
 
@@ -35,7 +47,11 @@ async function initializeUFMSPage() {
         app.dataset.pageLayout || "dashboard";
 
 
-    // Validate configuration.
+    /*
+    ==========================================
+    3. VALIDATE PAGE CONFIGURATION
+    ==========================================
+    */
 
     if (!pageTitle || !pageScript) {
 
@@ -43,14 +59,18 @@ async function initializeUFMSPage() {
             "Page title or page JavaScript file is missing."
         );
 
+        app.dataset.initialized = "false";
         return;
     }
 
-
     if (!["dashboard", "auth"].includes(pageLayout)) {
 
-        console.error("Invalid page layout configuration.");
+        console.error(
+            "Invalid page layout configuration:",
+            pageLayout
+        );
 
+        app.dataset.initialized = "false";
         return;
     }
 
@@ -58,32 +78,55 @@ async function initializeUFMSPage() {
     try {
 
         /*
-        ==================================
-        2. CHECK AUTHENTICATION
-        ==================================
+        ==========================================
+        4. CHECK REQUIRED AUTHENTICATION FUNCTION
+        ==========================================
         */
 
-        const allowed = await protectCurrentPage();
+        if (
+            typeof window.protectCurrentPage !== "function"
+        ) {
+            throw new Error(
+                "protectCurrentPage() is not available. Check route-guard.js."
+            );
+        }
 
-        if (!allowed) return;
+        const allowed = await window.protectCurrentPage();
+
+        if (!allowed) {
+            return;
+        }
 
 
         /*
-        ==================================
-        3. CREATE THE CORRECT LAYOUT
-        ==================================
+        ==========================================
+        5. CREATE PAGE LAYOUT
+        ==========================================
         */
 
         if (pageLayout === "auth") {
 
-            createAuthLayout(
-                pageTitle,
-                pageDescription
-            );
+            if (
+                typeof window.createAuthLayout !== "function"
+            ) {
+                throw new Error(
+                    "createAuthLayout() is not available. Check layout.js."
+                );
+            }
+
+            window.createAuthLayout();
 
         } else {
 
-            createPageLayout(
+            if (
+                typeof window.createPageLayout !== "function"
+            ) {
+                throw new Error(
+                    "createPageLayout() is not available. Check layout.js."
+                );
+            }
+
+            window.createPageLayout(
                 pageTitle,
                 pageDescription
             );
@@ -92,17 +135,25 @@ async function initializeUFMSPage() {
 
 
         /*
-        ==================================
-        4. LOAD PAGE JAVASCRIPT
-        ==================================
+        ==========================================
+        6. LOAD PAGE JAVASCRIPT
+        ==========================================
         */
+
+        const content = document.getElementById("page-content");
+
+        if (!content) {
+
+            throw new Error(
+                "Page content container was not created."
+            );
+
+        }
 
         const script = document.createElement("script");
 
         script.src = pageScript;
-
         script.async = false;
-
 
         script.onload = function () {
 
@@ -112,38 +163,26 @@ async function initializeUFMSPage() {
 
         };
 
-
         script.onerror = function () {
 
             console.error(
                 `Could not load page script: ${pageScript}`
             );
 
-            const content = document.querySelector(
-                pageLayout === "auth"
-                    ? ".auth-main"
-                    : "#page-content"
-            );
+            content.innerHTML = `
+                <div class="page-error">
 
-            if (content) {
+                    <h2>Page Loading Error</h2>
 
-                content.innerHTML = `
-                    <div class="page-error">
+                    <p>
+                        The page functionality could not be loaded.
+                        Please refresh and try again.
+                    </p>
 
-                        <h2>Page Loading Error</h2>
-
-                        <p>
-                            The page functionality could not be loaded.
-                            Please refresh and try again.
-                        </p>
-
-                    </div>
-                `;
-
-            }
+                </div>
+            `;
 
         };
-
 
         document.body.appendChild(script);
 
@@ -154,6 +193,8 @@ async function initializeUFMSPage() {
             "UFMS page initialization failed:",
             error
         );
+
+        app.dataset.initialized = "false";
 
         app.innerHTML = `
             <div class="page-error">
@@ -175,7 +216,7 @@ async function initializeUFMSPage() {
 
 /*
 ==========================================
-5. START PAGE INITIALIZATION
+7. START PAGE INITIALIZATION
 ==========================================
 */
 

@@ -10,11 +10,13 @@ function escapeLayoutText(value) {
     return element.innerHTML;
 }
 
+
 /* ==========================================
    1. DASHBOARD LAYOUT
 ========================================== */
 
-function createPageLayout(pageTitle, pageDescription) {
+window.createPageLayout = function (pageTitle, pageDescription = "") {
+
     const title = escapeLayoutText(pageTitle);
     const description = escapeLayoutText(pageDescription);
 
@@ -26,6 +28,7 @@ function createPageLayout(pageTitle, pageDescription) {
             <header class="top-header">
 
                 <div class="header-left">
+
                     <button
                         class="menu-toggle"
                         id="menuToggle"
@@ -37,6 +40,7 @@ function createPageLayout(pageTitle, pageDescription) {
 
                     <div class="header-search">
                         <i data-lucide="search"></i>
+
                         <input
                             type="search"
                             class="form-control"
@@ -44,6 +48,7 @@ function createPageLayout(pageTitle, pageDescription) {
                             aria-label="Search"
                         >
                     </div>
+
                 </div>
 
                 <div class="header-right">
@@ -58,15 +63,18 @@ function createPageLayout(pageTitle, pageDescription) {
                     </a>
 
                     <div class="header-profile">
+
                         <div class="profile-avatar">A</div>
 
                         <div class="profile-info">
                             <strong>Administrator</strong>
                             <small>System Admin</small>
                         </div>
+
                     </div>
 
                 </div>
+
             </header>
 
             <main class="main-content">
@@ -93,30 +101,34 @@ function createPageLayout(pageTitle, pageDescription) {
         </div>
     `;
 
-    if (typeof createSidebar === "function") {
-        createSidebar();
+    if (typeof window.createSidebar === "function") {
+        window.createSidebar();
     }
 
-    if (typeof setupMobileMenu === "function") {
-        setupMobileMenu();
+    if (typeof window.setupMobileMenu === "function") {
+        window.setupMobileMenu();
     }
 
     if (window.lucide) {
         window.lucide.createIcons();
     }
-}
+};
+
 
 /* ==========================================
-   2. LOGIN AND REGISTER LAYOUT
+   2. AUTHENTICATION LAYOUT
+   LOGIN AND REGISTRATION
 ========================================== */
 
-function createAuthLayout() {
+window.createAuthLayout = function () {
+
     document.body.innerHTML = `
         <main class="auth-main">
 
             <div class="auth-container">
 
                 <div class="auth-brand">
+
                     <div class="auth-brand-icon">
                         <i data-lucide="building-2"></i>
                     </div>
@@ -126,6 +138,7 @@ function createAuthLayout() {
                     <p>
                         University Facility Management System
                     </p>
+
                 </div>
 
                 <div
@@ -149,4 +162,21 @@ function createAuthLayout() {
     if (window.lucide) {
         window.lucide.createIcons();
     }
-}
+};
+
+
+/* ==========================================
+   3. LAYOUT INITIALIZATION CHECK
+========================================== */
+
+console.log("UFMS layout.js loaded successfully.");
+
+console.log(
+    "Dashboard layout:",
+    typeof window.createPageLayout
+);
+
+console.log(
+    "Authentication layout:",
+    typeof window.createAuthLayout
+);
