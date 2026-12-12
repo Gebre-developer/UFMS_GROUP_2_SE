@@ -3,50 +3,33 @@
    UFMS - SHARED PAGE LAYOUT
 ========================================== */
 
+/* Escape text before inserting it into HTML */
+function escapeLayoutText(value) {
+    const element = document.createElement("div");
+    element.textContent = value || "";
+    return element.innerHTML;
+}
 
-/*
-==========================================
-1. CREATE DASHBOARD LAYOUT
-==========================================
-*/
+/* ==========================================
+   1. DASHBOARD LAYOUT
+========================================== */
 
-function createPageLayout(pageTitle, pageDescription = "") {
+function createPageLayout(pageTitle, pageDescription) {
+    const title = escapeLayoutText(pageTitle);
+    const description = escapeLayoutText(pageDescription);
 
-    const app = document.getElementById("app");
-
-    if (!app) {
-        console.error("Application container not found.");
-        return;
-    }
-
-    const currentUser = getCurrentUser();
-
-    const userName = currentUser
-        ? currentUser.full_name || "User"
-        : "User";
-
-    const userRole = currentUser
-        ? currentUser.role || "student"
-        : "student";
-
-    const basePath = typeof getPageBasePath === "function"
-        ? getPageBasePath()
-        : "../../";
-
-    app.innerHTML = `
-
-        <aside id="sidebar"></aside>
+    document.body.innerHTML = `
+        <aside class="sidebar" id="sidebar"></aside>
 
         <div class="main-area">
 
             <header class="top-header">
 
                 <div class="header-left">
-
                     <button
-                        type="button"
-                        id="menuToggle"
                         class="menu-toggle"
+                        id="menuToggle"
+                        type="button"
                         aria-label="Toggle sidebar"
                     >
                         <i data-lucide="menu"></i>
@@ -56,58 +39,43 @@ function createPageLayout(pageTitle, pageDescription = "") {
                         <i data-lucide="search"></i>
                         <input
                             type="search"
+                            class="form-control"
                             placeholder="Search..."
                             aria-label="Search"
                         >
                     </div>
-
                 </div>
 
                 <div class="header-right">
 
                     <a
-                        href="${basePath}pages/notifications/notifications.html"
-                        class="notification-link"
+                        href="../../pages/notifications/notifications.html"
+                        class="header-icon"
                         aria-label="Notifications"
                     >
                         <i data-lucide="bell"></i>
+                        <span class="notification-dot"></span>
                     </a>
 
-                    <div class="profile-area">
+                    <div class="header-profile">
+                        <div class="profile-avatar">A</div>
 
-                        <div class="profile-avatar">
-                            ${escapeLayoutText(userName.charAt(0).toUpperCase())}
+                        <div class="profile-info">
+                            <strong>Administrator</strong>
+                            <small>System Admin</small>
                         </div>
-
-                        <div class="profile-details">
-                            <span class="profile-name">
-                                ${escapeLayoutText(userName)}
-                            </span>
-
-                            <span class="profile-role">
-                                ${escapeLayoutText(userRole)}
-                            </span>
-                        </div>
-
                     </div>
 
                 </div>
-
             </header>
 
             <main class="main-content">
 
                 <div class="page-heading">
-
                     <div>
-                        <h1>${escapeLayoutText(pageTitle)}</h1>
-
-                        ${pageDescription
-            ? `<p>${escapeLayoutText(pageDescription)}</p>`
-            : ""
-        }
+                        <h2>${title}</h2>
+                        <p>${description}</p>
                     </div>
-
                 </div>
 
                 <div id="page-content"></div>
@@ -134,98 +102,45 @@ function createPageLayout(pageTitle, pageDescription = "") {
     }
 
     if (window.lucide) {
-        lucide.createIcons();
+        window.lucide.createIcons();
     }
 }
 
+/* ==========================================
+   2. LOGIN AND REGISTER LAYOUT
+========================================== */
 
-/*
-==========================================
-2. CREATE AUTHENTICATION LAYOUT
-==========================================
-*/
-
-function createAuthLayout(pageTitle, pageDescription = "") {
-
-    const app = document.getElementById("app");
-
-    if (!app) {
-        console.error("Application container not found.");
-        return;
-    }
-
-    app.innerHTML = `
-
+function createAuthLayout() {
+    document.body.innerHTML = `
         <main class="auth-main">
 
             <div class="auth-container">
 
                 <div class="auth-brand">
-
                     <div class="auth-brand-icon">
                         <i data-lucide="building-2"></i>
                     </div>
 
                     <h1>UFMS</h1>
-
-                    <p>
-                        University Facility Management System
-                    </p>
-
+                    <p>University Facility Management System</p>
                 </div>
 
-                <div class="auth-page-heading">
-
-                    <h2>${escapeLayoutText(pageTitle)}</h2>
-
-                    ${pageDescription
-            ? `<p>${escapeLayoutText(pageDescription)}</p>`
-            : ""
-        }
-
-                </div>
-
-                <div class="main-content"></div>
+                <div class="main-content" id="page-content"></div>
 
                 <footer class="auth-footer">
                     <p>
                         &copy; ${new Date().getFullYear()}
                         University Facility Management System.
+                        All rights reserved.
                     </p>
                 </footer>
 
             </div>
 
         </main>
-
     `;
 
     if (window.lucide) {
-        lucide.createIcons();
+        window.lucide.createIcons();
     }
-}
-
-
-/*
-==========================================
-3. ESCAPE TEXT BEFORE INSERTING HTML
-==========================================
-*/
-
-function escapeLayoutText(value) {
-
-    return String(value ?? "").replace(/[&<>"']/g, function (character) {
-
-        const characters = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
-
-        return characters[character];
-
-    });
-
 }
