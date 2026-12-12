@@ -1,9 +1,42 @@
-/* Page layout */
+/* ==========================================
+   UFMS - ASSIGN TASKS PAGE
+   Page Layout and Components
+========================================== */
+
+
+/* ==========================================
+   1. MAIN PAGE CONTAINER
+========================================== */
+
 .assign-container {
     margin-top: 25px;
+    width: 100%;
 }
 
-/* Statistics */
+.assign-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 22px;
+}
+
+.assign-page-header h2 {
+    color: var(--heading-color);
+    font-size: 22px;
+    margin-bottom: 7px;
+}
+
+.assign-page-header p {
+    color: var(--muted-color);
+    font-size: 13px;
+}
+
+
+/* ==========================================
+   2. STATISTICS CARDS
+========================================== */
+
 .task-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -12,6 +45,9 @@
 }
 
 .task-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
     background: var(--white-color);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-medium);
@@ -19,24 +55,39 @@
     box-shadow: var(--card-shadow);
 }
 
-.task-stat-card small {
-    display: block;
+.task-stat-icon {
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-small);
+    background: #e5f0ff;
+    color: var(--primary-color);
+}
+
+.task-stat-icon svg {
+    width: 21px;
+    height: 21px;
+}
+
+.task-stat-card p {
     color: var(--muted-color);
     font-size: 13px;
+    margin-bottom: 7px;
 }
 
-.task-stat-card h2 {
+.task-stat-card h3 {
     color: var(--heading-color);
     font-size: 25px;
-    margin-top: 10px;
+    font-weight: 700;
 }
 
-/* Main sections */
-.assign-grid {
-    display: grid;
-    grid-template-columns: 1fr 1.5fr;
-    gap: 22px;
-}
+
+/* ==========================================
+   3. MAIN CONTENT CARDS
+========================================== */
 
 .assign-card {
     background: var(--white-color);
@@ -47,10 +98,20 @@
     box-shadow: var(--card-shadow);
 }
 
-.assign-card h3 {
+.assign-card-header {
+    margin-bottom: 20px;
+}
+
+.assign-card-header h3 {
     color: var(--heading-color);
     font-size: 18px;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
+}
+
+.assign-card-header p {
+    color: var(--muted-color);
+    font-size: 13px;
+    line-height: 1.6;
 }
 
 .assign-description {
@@ -59,9 +120,21 @@
     margin-bottom: 20px;
 }
 
-/* Form */
+
+/* ==========================================
+   4. ASSIGNMENT FORM
+========================================== */
+
+.assign-form {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+}
+
 .assign-form .form-group {
-    margin-bottom: 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .assign-form label {
@@ -69,33 +142,71 @@
     color: var(--heading-color);
     font-size: 13px;
     font-weight: 600;
-    margin-bottom: 8px;
 }
 
 .assign-form .form-control {
     width: 100%;
+    min-height: 43px;
     padding: 11px 12px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-small);
     background: var(--white-color);
+    color: var(--text-color);
+    font-size: 13px;
     outline: none;
+    transition: border-color 0.2s ease;
 }
 
 .assign-form .form-control:focus {
     border-color: var(--primary-color);
 }
 
-.assign-form textarea {
-    min-height: 95px;
-    resize: vertical;
+.assign-form .form-group small {
+    color: var(--muted-color);
+    font-size: 12px;
+}
+
+.assign-form-actions {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: 3px;
 }
 
 .assign-form button {
-    width: 100%;
+    min-width: 160px;
     cursor: pointer;
 }
 
-/* Task list */
+.assign-form button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* ==========================================
+   5. BUTTONS
+========================================== */
+
+.assign-page-header button,
+.assign-form button,
+.task-message button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.assign-page-header button svg,
+.assign-form button svg {
+    width: 16px;
+    height: 16px;
+}
+
+
+/* ==========================================
+   6. SEARCH AND FILTER TOOLBAR
+========================================== */
+
 .task-toolbar {
     display: flex;
     justify-content: space-between;
@@ -107,19 +218,34 @@
 
 .task-toolbar input,
 .task-toolbar select {
-    padding: 10px;
+    min-height: 42px;
+    padding: 10px 12px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-small);
     background: var(--white-color);
+    color: var(--text-color);
+    font-size: 13px;
+    outline: none;
+    max-width: 100%;
 }
 
 .task-toolbar input {
     flex: 1;
-    min-width: 150px;
+    min-width: 180px;
 }
 
-/* Table */
+.task-toolbar input:focus,
+.task-toolbar select:focus {
+    border-color: var(--primary-color);
+}
+
+
+/* ==========================================
+   7. ASSIGNED TASKS TABLE
+========================================== */
+
 .task-table-wrapper {
+    width: 100%;
     overflow-x: auto;
 }
 
@@ -132,37 +258,55 @@
 .task-table th,
 .task-table td {
     text-align: left;
-    padding: 13px 12px;
+    padding: 14px 12px;
     border-bottom: 1px solid var(--border-color);
     font-size: 13px;
+    vertical-align: middle;
 }
 
 .task-table th {
     color: var(--muted-color);
     font-weight: 600;
     background: #f8fafb;
+    white-space: nowrap;
 }
 
 .task-table td {
     color: var(--text-color);
+    line-height: 1.6;
 }
 
 .task-table td strong {
     color: var(--heading-color);
+    font-weight: 600;
 }
 
-/* Status badges */
+.task-table tbody tr:hover {
+    background: #fafcfd;
+}
+
+
+/* ==========================================
+   8. TASK STATUS BADGES
+========================================== */
+
 .task-status {
     display: inline-block;
     padding: 5px 10px;
     border-radius: 20px;
     font-size: 11px;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .task-status.assigned {
     background: #e5f0ff;
     color: #1768aa;
+}
+
+.task-status.pending {
+    background: #fff2dc;
+    color: #a66a00;
 }
 
 .task-status.progress {
@@ -175,64 +319,171 @@
     color: #16834c;
 }
 
-/* Priority */
+.task-status.rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+
+/* ==========================================
+   9. TASK PRIORITY
+========================================== */
+
 .task-priority {
     font-size: 12px;
     font-weight: 600;
-}
-
-.task-priority.high {
-    color: #c0392b;
-}
-
-.task-priority.medium {
-    color: #a66a00;
+    text-transform: capitalize;
 }
 
 .task-priority.low {
     color: #16834c;
 }
 
-/* Actions */
-.task-action {
-    border: none;
-    background: transparent;
-    color: var(--primary-color);
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 12px;
+.task-priority.medium {
+    color: #a66a00;
 }
 
-.task-action:hover {
-    text-decoration: underline;
+.task-priority.high {
+    color: #c0392b;
 }
 
-/* Empty state and messages */
+.task-priority.urgent {
+    color: #b91c1c;
+    font-weight: 700;
+}
+
+
+/* ==========================================
+   10. EMPTY TABLE STATE
+========================================== */
+
 .task-empty {
-    padding: 25px;
-    text-align: center;
+    padding: 30px 15px !important;
+    text-align: center !important;
+    color: var(--muted-color) !important;
+}
+
+.task-empty svg {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 8px;
     color: var(--muted-color);
+}
+
+.task-empty p {
+    font-size: 13px;
+}
+
+
+/* ==========================================
+   11. SUCCESS AND ERROR MESSAGES
+========================================== */
+
+#assignmentMessage {
+    margin-bottom: 15px;
 }
 
 .task-message {
     margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-small);
     font-size: 13px;
-    color: var(--primary-color);
+    line-height: 1.6;
 }
 
-/* Responsive */
-@media (max-width: 950px) {
-    .assign-grid {
-        grid-template-columns: 1fr;
-    }
+.task-message.success {
+    color: #16834c;
+    background: #e3f6eb;
+    border: 1px solid #b9e8cc;
 }
+
+.task-message.error {
+    color: #b91c1c;
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+}
+
+.task-message h3 {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.task-message button {
+    margin-top: 12px;
+    padding: 9px 14px;
+    border: none;
+    border-radius: var(--radius-small);
+    background: var(--primary-color);
+    color: white;
+    cursor: pointer;
+}
+
+
+/* ==========================================
+   12. RESPONSIVE TABLET DESIGN
+========================================== */
+
+@media (max-width: 950px) {
+
+    .task-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+}
+
+
+/* ==========================================
+   13. RESPONSIVE MOBILE DESIGN
+========================================== */
 
 @media (max-width: 600px) {
+
+    .assign-container {
+        margin-top: 15px;
+    }
+
+    .assign-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .assign-page-header button {
+        width: 100%;
+    }
+
     .task-stats {
         grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .task-stat-card {
+        padding: 16px;
     }
 
     .assign-card {
         padding: 16px;
     }
+
+    .task-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .task-toolbar input,
+    .task-toolbar select {
+        width: 100%;
+    }
+
+    .assign-form-actions {
+        width: 100%;
+    }
+
+    .assign-form-actions button {
+        width: 100%;
+    }
+
+    .task-table {
+        min-width: 550px;
+    }
+
 }

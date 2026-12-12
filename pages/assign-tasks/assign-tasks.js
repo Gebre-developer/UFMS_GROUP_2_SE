@@ -1,495 +1,1156 @@
-// =====================================
-// UFMS ASSIGN TASKS PAGE
-// =====================================
+
+/* ==========================================
+   UFMS - ASSIGN MAINTENANCE TASKS
+   Frontend API Integration
+========================================== */
 
 
-// Demo maintenance staff
-const maintenanceStaff = [
-    {
-        id: 1,
-        name: "Dawit Mekonnen",
-        department: "Electrical"
-    },
-    {
-        id: 2,
-        name: "Abebe Tadesse",
-        department: "Plumbing"
-    },
-    {
-        id: 3,
-        name: "Mekdes Alemayehu",
-        department: "General Maintenance"
+/*
+==========================================
+1. GLOBAL DATA
+==========================================
+*/
+
+// Store maintenance staff retrieved from the backend.
+let maintenanceStaff = [];
+
+// Store requests that have not been assigned.
+let availableRequests = [];
+
+// Store requests that already have assigned staff.
+let assignedTasks = [];
+
+// Backend base URL.
+const ASSIGN_API_URL = AUTH_CONFIG.apiBaseUrl;
+
+
+/*
+==========================================
+2. BACKEND API REQUEST
+==========================================
+*/
+
+async function assignmentApiRequest(endpoint, options = {}) {
+
+    const response = await fetch(
+        `${ASSIGN_API_URL}${endpoint}`,
+        {
+            ...options,
+
+            credentials: "include",
+
+            headers: {
+                "Content-Type": "application/json",
+                ...options.headers
+            }
+        }
+    );
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
     }
-];
 
+    if (!response.ok || result.success !== true) {
 
-// Demo maintenance requests
-const availableRequests = [
-    {
-        id: "REQ-1001",
-        title: "Broken classroom lighting"
-    },
-    {
-        id: "REQ-1002",
-        title: "Water leakage in laboratory"
-    },
-    {
-        id: "REQ-1003",
-        title: "Damaged classroom door"
+        throw new Error(
+            result.message || "The request could not be completed."
+        );
     }
-];
+
+    return result;
+}
 
 
-// Load assigned tasks
-function getTasks() {
-    return JSON.parse(
-        localStorage.getItem("ufmsAssignedTasks") || "[]"
+/*
+==========================================
+3. CHECK ADMINISTRATOR ACCESS
+==========================================
+*/
+
+async function checkAssignmentAccess() {
+
+    let user = getCurrentUser();
+
+    // Verify the session if the user is not already available.
+    if (!user) {
+        user = await checkAuthSession();
+    }
+
+    // Redirect users who are not logged in.
+    if (!user) {
+
+        window.location.href = "../login/login.html";
+
+        return false;
+    }
+
+    // Only administrators can assign tasks.
+    if (user.role !== "admin") {
+
+        alert("Only administrators can access this page.");
+
+        window.location.href = "../dashboard/dashboard.html";
+
+        return false;
+    }
+
+    return true;
+}
+
+
+/*
+==========================================
+4. LOAD DATA FROM PHP BACKEND
+==========================================
+*/
+
+async function loadAssignmentData() {
+
+    // Request maintenance requests and staff together.
+    const [requestResult, staffResult] = await Promise.all([
+
+        assignmentApiRequest("/api/maintenance-requests"),
+
+        assignmentApiRequest("/api/maintenance-staff")
+
+    ]);
+
+
+    // Extract records from the API response.
+    const requests = requestResult.data?.requests || [];
+
+    const staff = staffResult.data?.staff || [];
+
+
+    // Keep pending requests that have not been assigned.
+    availableRequests = requests.filter(request =>
+
+        request.status === "pending" &&
+        request.assigned_to == null
+
+    );
+
+
+    // Keep staff members whose accounts are active
+    // and whose maintenance availability is available.
+    maintenanceStaff = staff.filter(member =>
+
+        member.availability === "available" &&
+        member.account_status === "active"
+
+    );
+
+
+    // Keep requests that already have assigned staff.
+    assignedTasks = requests.filter(request =>
+
+        request.assigned_to != null
+
     );
 }
 
 
-// Save assigned tasks
-function saveTasks(tasks) {
-    localStorage.setItem(
-        "ufmsAssignedTasks",
-        JSON.stringify(tasks)
-    );
-}
+/*
+==========================================
+5. RENDER ASSIGNMENT PAGE
+==========================================
+*/
 
+function renderAssignmentPage() {
 
-// Display page
-function displayAssignTasks() {
-    const mainContent = document.querySelector(".main-content");
+    // Use the content area created by layout.js.
+    const pageContent = document.querySelector("#page-content");
 
-    if (!mainContent) {
-        console.error("Main content area was not found.");
+    if (!pageContent) {
+
+        console.error("The page-content element was not found.");
+
         return;
     }
 
-    mainContent.insertAdjacentHTML("beforeend", `
+
+    pageContent.innerHTML = `
 
         <div class="assign-container">
 
-            <!-- Statistics -->
-            <div class="task-stats">
 
-                <div class="task-stat-card">
-                    <small>Total Assigned Tasks</small>
-                    <h2 id="totalTasks">0</h2>
+            <!-- PAGE INTRODUCTION -->
+
+            <div class="assign-page-header">
+
+                <div>
+
+                    <h2>Assign Maintenance Tasks</h2>
+
+                    <p>
+                        Assign maintenance requests to available
+                        maintenance staff and monitor their progress.
+                    </p>
+
                 </div>
 
-                <div class="task-stat-card">
-                    <small>In Progress</small>
-                    <h2 id="progressTasks">0</h2>
-                </div>
-
-                <div class="task-stat-card">
-                    <small>Completed</small>
-                    <h2 id="completedTasks">0</h2>
-                </div>
+                <button
+                    type="button"
+                    id="refreshAssignments"
+                    class="btn btn-secondary"
+                >
+                    <i data-lucide="refresh-cw"></i>
+                    Refresh
+                </button>
 
             </div>
 
 
-            <div class="assign-grid">
+            <!-- MESSAGE AREA -->
 
-                <!-- Assignment form -->
-                <section class="assign-card">
-
-                    <h3>Assign New Task</h3>
-
-                    <p class="assign-description">
-                        Select a maintenance request and assign it to a staff member.
-                    </p>
-
-                    <form class="assign-form" id="assignForm">
-
-                        <div class="form-group">
-                            <label for="requestId">Maintenance Request</label>
-
-                            <select
-                                id="requestId"
-                                class="form-control"
-                                required
-                            >
-                                <option value="">Select a request</option>
-                                ${availableRequests.map(request => `
-                                    <option value="${request.id}">
-                                        ${request.id} - ${request.title}
-                                    </option>
-                                `).join("")}
-                            </select>
-                        </div>
+            <div id="assignmentMessage"></div>
 
 
-                        <div class="form-group">
-                            <label for="staffId">Assign to Staff</label>
+            <!-- TASK STATISTICS -->
 
-                            <select
-                                id="staffId"
-                                class="form-control"
-                                required
-                            >
-                                <option value="">Select maintenance staff</option>
-                                ${maintenanceStaff.map(staff => `
-                                    <option value="${staff.id}">
-                                        ${staff.name} - ${staff.department}
-                                    </option>
-                                `).join("")}
-                            </select>
-                        </div>
+            <section class="task-stats">
 
+                <div class="task-stat-card">
 
-                        <div class="form-group">
-                            <label for="priority">Priority</label>
+                    <div class="task-stat-icon">
+                        <i data-lucide="clipboard-list"></i>
+                    </div>
 
-                            <select id="priority" class="form-control" required>
-                                <option value="High">High</option>
-                                <option value="Medium" selected>Medium</option>
-                                <option value="Low">Low</option>
-                            </select>
-                        </div>
+                    <div>
+                        <p>Assigned Tasks</p>
+                        <h3>${assignedTasks.length}</h3>
+                    </div>
+
+                </div>
 
 
-                        <div class="form-group">
-                            <label for="deadline">Deadline</label>
+                <div class="task-stat-card">
 
-                            <input
-                                type="date"
-                                id="deadline"
-                                class="form-control"
-                                required
-                            >
-                        </div>
+                    <div class="task-stat-icon">
+                        <i data-lucide="clock"></i>
+                    </div>
 
+                    <div>
+                        <p>Pending Requests</p>
+                        <h3>${availableRequests.length}</h3>
+                    </div>
 
-                        <div class="form-group">
-                            <label for="taskNote">Additional Instructions</label>
-
-                            <textarea
-                                id="taskNote"
-                                class="form-control"
-                                placeholder="Enter task instructions..."
-                            ></textarea>
-                        </div>
+                </div>
 
 
-                        <button type="submit" class="btn btn-primary">
+                <div class="task-stat-card">
+
+                    <div class="task-stat-icon">
+                        <i data-lucide="users"></i>
+                    </div>
+
+                    <div>
+                        <p>Available Staff</p>
+                        <h3>${maintenanceStaff.length}</h3>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ASSIGNMENT FORM -->
+
+            <section class="assign-card">
+
+                <div class="assign-card-header">
+
+                    <div>
+                        <h3>Assign New Task</h3>
+
+                        <p>
+                            Select a maintenance request and
+                            the staff member responsible for it.
+                        </p>
+                    </div>
+
+                </div>
+
+
+                <form id="assignmentForm" class="assign-form">
+
+                    <div class="form-group">
+
+                        <label for="requestSelect">
+                            Maintenance Request
+                        </label>
+
+                        <select
+                            id="requestSelect"
+                            class="form-control"
+                            required
+                        >
+
+                            <option value="">
+                                Select a pending request
+                            </option>
+
+                            ${availableRequests.map(request => `
+
+                                <option value="${escapeHTML(request.id)}">
+
+                                    ${escapeHTML(request.request_code)}
+                                    - ${escapeHTML(request.title)}
+
+                                </option>
+
+                            `).join("")}
+
+                        </select>
+
+                        ${availableRequests.length === 0
+            ? `<small>No pending unassigned requests available.</small>`
+            : ""
+        }
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label for="staffSelect">
+                            Maintenance Staff
+                        </label>
+
+                        <select
+                            id="staffSelect"
+                            class="form-control"
+                            required
+                        >
+
+                            <option value="">
+                                Select available staff
+                            </option>
+
+                            ${maintenanceStaff.map(staff => `
+
+                                <option value="${escapeHTML(staff.id)}">
+
+                                    ${escapeHTML(staff.full_name)}
+                                    - ${escapeHTML(
+            staff.position ||
+            staff.department ||
+            "Maintenance"
+        )}
+
+                                </option>
+
+                            `).join("")}
+
+                        </select>
+
+                        ${maintenanceStaff.length === 0
+            ? `<small>No active available staff members found.</small>`
+            : ""
+        }
+
+                    </div>
+
+
+                    <div class="assign-form-actions">
+
+                        <button
+                            type="submit"
+                            id="assignButton"
+                            class="btn btn-primary"
+                            ${availableRequests.length === 0 ||
+            maintenanceStaff.length === 0
+            ? "disabled"
+            : ""
+        }
+                        >
+                            <i data-lucide="user-check"></i>
                             Assign Task
                         </button>
 
-                        <p class="task-message" id="assignMessage"></p>
-
-                    </form>
-
-                </section>
-
-
-                <!-- Assigned tasks -->
-                <section class="assign-card">
-
-                    <h3>Assigned Tasks</h3>
-
-                    <p class="assign-description">
-                        View and manage tasks assigned to maintenance staff.
-                    </p>
-
-                    <div class="task-toolbar">
-
-                        <input
-                            type="search"
-                            id="taskSearch"
-                            placeholder="Search tasks..."
-                        >
-
-                        <select id="taskFilter">
-                            <option value="All">All Tasks</option>
-                            <option value="Assigned">Assigned</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Completed">Completed</option>
-                        </select>
-
                     </div>
 
-                    <div class="task-table-wrapper">
-                        <table class="task-table">
+                </form>
 
-                            <thead>
-                                <tr>
-                                    <th>Request</th>
-                                    <th>Staff</th>
-                                    <th>Priority</th>
-                                    <th>Status</th>
-                                    <th>Action</th>
-                                </tr>
-                            </thead>
+            </section>
 
-                            <tbody id="taskTableBody"></tbody>
 
-                        </table>
+            <!-- ASSIGNED TASKS -->
+
+            <section class="assign-card">
+
+                <div class="assign-card-header">
+
+                    <div>
+                        <h3>Assigned Maintenance Tasks</h3>
+
+                        <p>
+                            View and search maintenance tasks
+                            that have already been assigned.
+                        </p>
                     </div>
 
-                </section>
+                </div>
 
-            </div>
+
+                <!-- SEARCH AND FILTER -->
+
+                <div class="task-toolbar">
+
+                    <input
+                        type="search"
+                        id="taskSearch"
+                        placeholder="Search by request, title or staff..."
+                        aria-label="Search assigned tasks"
+                    >
+
+
+                    <select
+                        id="taskFilter"
+                        aria-label="Filter tasks by status"
+                    >
+
+                        <option value="all">All Statuses</option>
+
+                        <option value="approved">Approved</option>
+
+                        <option value="in_progress">In Progress</option>
+
+                        <option value="completed">Completed</option>
+
+                        <option value="rejected">Rejected</option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- TASK TABLE -->
+
+                <div class="task-table-wrapper">
+
+                    <table class="task-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Request</th>
+
+                                <th>Assigned Staff</th>
+
+                                <th>Priority</th>
+
+                                <th>Status</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody id="taskTableBody">
+
+                            ${renderAssignedTasks()}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
 
         </div>
 
-    `);
+    `;
 
 
-    // Set minimum deadline to today
-    const deadline = document.getElementById("deadline");
-
-    const today = new Date();
-    const localDate = new Date(
-        today.getTime() - today.getTimezoneOffset() * 60000
-    ).toISOString().split("T")[0];
-
-    deadline.min = localDate;
+    // Attach event listeners after creating the page.
+    attachAssignmentEvents();
 
 
-    // Attach events
-    document.getElementById("assignForm")
-        .addEventListener("submit", handleTaskAssignment);
-
-    document.getElementById("taskSearch")
-        .addEventListener("input", displayTasks);
-
-    document.getElementById("taskFilter")
-        .addEventListener("change", displayTasks);
-
-
-    displayTasks();
+    // Render Lucide icons if the library is available.
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
 }
 
 
-// Assign a new task
-function handleTaskAssignment(event) {
+/*
+==========================================
+6. DISPLAY ASSIGNED TASKS
+==========================================
+*/
+
+function renderAssignedTasks() {
+
+    if (assignedTasks.length === 0) {
+
+        return `
+
+            <tr>
+
+                <td colspan="4" class="task-empty">
+
+                    <i data-lucide="clipboard-x"></i>
+
+                    <p>No assigned maintenance tasks found.</p>
+
+                </td>
+
+            </tr>
+
+        `;
+    }
+
+
+    return assignedTasks.map(task => `
+
+        <tr>
+
+            <td>
+
+                <strong>
+                    ${escapeHTML(task.request_code)}
+                </strong>
+
+                <br>
+
+                <span>
+                    ${escapeHTML(task.title)}
+                </span>
+
+            </td>
+
+
+            <td>
+
+                ${escapeHTML(
+        task.assigned_staff_name || "Staff not found"
+    )}
+
+            </td>
+
+
+            <td>
+
+                <span class="task-priority ${getPriorityClass(task.priority)}">
+
+                    ${escapeHTML(task.priority)}
+
+                </span>
+
+            </td>
+
+
+            <td>
+
+                <span class="task-status ${getTaskStatusClass(task.status)}">
+
+                    ${escapeHTML(formatTaskStatus(task.status))}
+
+                </span>
+
+            </td>
+
+        </tr>
+
+    `).join("");
+}
+
+
+/*
+==========================================
+7. ATTACH EVENT LISTENERS
+==========================================
+*/
+
+function attachAssignmentEvents() {
+
+    const assignmentForm =
+        document.getElementById("assignmentForm");
+
+    const refreshButton =
+        document.getElementById("refreshAssignments");
+
+    const searchInput =
+        document.getElementById("taskSearch");
+
+    const filterSelect =
+        document.getElementById("taskFilter");
+
+
+    if (assignmentForm) {
+
+        assignmentForm.addEventListener(
+            "submit",
+            handleAssignment
+        );
+
+    }
+
+
+    if (refreshButton) {
+
+        refreshButton.addEventListener(
+            "click",
+            refreshAssignmentData
+        );
+
+    }
+
+
+    if (searchInput) {
+
+        searchInput.addEventListener(
+            "input",
+            displayTasks
+        );
+
+    }
+
+
+    if (filterSelect) {
+
+        filterSelect.addEventListener(
+            "change",
+            displayTasks
+        );
+
+    }
+
+}
+
+
+/*
+==========================================
+8. ASSIGN TASK TO STAFF
+==========================================
+*/
+
+async function handleAssignment(event) {
+
     event.preventDefault();
 
-    const requestId = document.getElementById("requestId").value;
-    const staffId = Number(document.getElementById("staffId").value);
-    const priority = document.getElementById("priority").value;
-    const deadline = document.getElementById("deadline").value;
-    const note = document.getElementById("taskNote").value.trim();
 
-    const request = availableRequests.find(
-        item => item.id === requestId
-    );
+    const requestSelect =
+        document.getElementById("requestSelect");
 
-    const staff = maintenanceStaff.find(
-        item => item.id === staffId
-    );
+    const staffSelect =
+        document.getElementById("staffSelect");
 
-    if (!request || !staff) {
-        showAssignMessage("Please select a valid request and staff member.");
+    const assignButton =
+        document.getElementById("assignButton");
+
+
+    const requestId = Number(requestSelect.value);
+
+    const staffId = Number(staffSelect.value);
+
+
+    // Validate selections.
+    if (!requestId || !staffId) {
+
+        showAssignmentMessage(
+            "Please select a maintenance request and a staff member.",
+            "error"
+        );
+
         return;
     }
 
-    const tasks = getTasks();
 
-    // Prevent duplicate assignment of the same request
-    const alreadyAssigned = tasks.some(
-        task => task.requestId === requestId
-    );
+    assignButton.disabled = true;
 
-    if (alreadyAssigned) {
-        showAssignMessage("This request has already been assigned.");
-        return;
+    assignButton.textContent = "Assigning...";
+
+
+    try {
+
+        // Send assignment details to the PHP API.
+        const result = await assignmentApiRequest(
+            "/api/maintenance-requests/assign",
+            {
+                method: "PUT",
+
+                body: JSON.stringify({
+
+                    request_id: requestId,
+
+                    staff_id: staffId
+
+                })
+            }
+        );
+
+
+        // Reload the latest database information.
+        await loadAssignmentData();
+
+
+        // Update the displayed page.
+        renderAssignmentPage();
+
+
+        // Show successful assignment message.
+        showAssignmentMessage(
+            result.message || "Task assigned successfully.",
+            "success"
+        );
+
+
+    } catch (error) {
+
+        console.error("Assignment error:", error);
+
+        showAssignmentMessage(
+            error.message || "Unable to assign the maintenance task.",
+            "error"
+        );
+
+
+        // Restore the assignment button.
+        assignButton.disabled = false;
+
+        assignButton.textContent = "Assign Task";
+
     }
 
-    const newTask = {
-        id: Date.now(),
-        requestId: request.id,
-        requestTitle: request.title,
-        staffId: staff.id,
-        staffName: staff.name,
-        department: staff.department,
-        priority,
-        deadline,
-        note,
-        status: "Assigned",
-        assignedDate: new Date().toLocaleDateString()
-    };
-
-    tasks.push(newTask);
-
-    saveTasks(tasks);
-
-    document.getElementById("assignForm").reset();
-
-    showAssignMessage("Task assigned successfully.");
-
-    displayTasks();
 }
 
 
-// Display assigned tasks
+/*
+==========================================
+9. REFRESH ASSIGNMENT INFORMATION
+==========================================
+*/
+
+async function refreshAssignmentData() {
+
+    const refreshButton =
+        document.getElementById("refreshAssignments");
+
+
+    if (refreshButton) {
+
+        refreshButton.disabled = true;
+
+        refreshButton.textContent = "Refreshing...";
+
+    }
+
+
+    try {
+
+        // Get the latest data from the backend.
+        await loadAssignmentData();
+
+
+        // Re-render the page.
+        renderAssignmentPage();
+
+
+        showAssignmentMessage(
+            "Assignment information updated successfully.",
+            "success"
+        );
+
+
+    } catch (error) {
+
+        console.error("Refresh error:", error);
+
+        showAssignmentMessage(
+            error.message || "Unable to refresh assignment information.",
+            "error"
+        );
+
+
+        if (refreshButton) {
+
+            refreshButton.disabled = false;
+
+            refreshButton.textContent = "Refresh";
+
+        }
+
+    }
+
+}
+
+
+/*
+==========================================
+10. SEARCH AND FILTER TASKS
+==========================================
+*/
+
 function displayTasks() {
-    const tasks = getTasks();
 
-    const searchText = document.getElementById("taskSearch")
-        .value.toLowerCase();
+    const tableBody =
+        document.getElementById("taskTableBody");
 
-    const filter = document.getElementById("taskFilter").value;
+    if (!tableBody) return;
 
-    const filteredTasks = tasks.filter(task => {
+
+    const searchInput =
+        document.getElementById("taskSearch");
+
+    const filterSelect =
+        document.getElementById("taskFilter");
+
+
+    const searchText =
+        searchInput.value.toLowerCase().trim();
+
+    const selectedStatus =
+        filterSelect.value;
+
+
+    const filteredTasks = assignedTasks.filter(task => {
+
+        const requestCode =
+            String(task.request_code || "").toLowerCase();
+
+        const requestTitle =
+            String(task.title || "").toLowerCase();
+
+        const staffName =
+            String(task.assigned_staff_name || "").toLowerCase();
+
 
         const matchesSearch =
-            task.requestTitle.toLowerCase().includes(searchText) ||
-            task.staffName.toLowerCase().includes(searchText) ||
-            task.requestId.toLowerCase().includes(searchText);
 
-        const matchesFilter =
-            filter === "All" || task.status === filter;
+            requestCode.includes(searchText) ||
 
-        return matchesSearch && matchesFilter;
+            requestTitle.includes(searchText) ||
+
+            staffName.includes(searchText);
+
+
+        const matchesStatus =
+
+            selectedStatus === "all" ||
+
+            task.status === selectedStatus;
+
+
+        return matchesSearch && matchesStatus;
+
     });
 
-
-    const tableBody = document.getElementById("taskTableBody");
 
     if (filteredTasks.length === 0) {
+
         tableBody.innerHTML = `
+
             <tr>
-                <td colspan="5" class="task-empty">
-                    No assigned tasks found.
+
+                <td colspan="4" class="task-empty">
+
+                    No matching maintenance tasks found.
+
                 </td>
+
             </tr>
+
         `;
-    } else {
-        tableBody.innerHTML = filteredTasks.map(task => `
-            <tr>
-                <td>
-                    <strong>${escapeHTML(task.requestId)}</strong><br>
-                    ${escapeHTML(task.requestTitle)}
-                </td>
 
-                <td>${escapeHTML(task.staffName)}</td>
-
-                <td>
-                    <span class="task-priority ${task.priority.toLowerCase()}">
-                        ${escapeHTML(task.priority)}
-                    </span>
-                </td>
-
-                <td>
-                    <span class="task-status ${getTaskStatusClass(task.status)}">
-                        ${escapeHTML(task.status)}
-                    </span>
-                </td>
-
-                <td>
-                    <button
-                        class="task-action"
-                        data-task-id="${task.id}"
-                        type="button"
-                    >
-                        Update
-                    </button>
-                </td>
-            </tr>
-        `).join("");
+        return;
     }
 
 
-    // Update statistics
-    document.getElementById("totalTasks").textContent = tasks.length;
+    tableBody.innerHTML = filteredTasks.map(task => `
 
-    document.getElementById("progressTasks").textContent =
-        tasks.filter(task => task.status === "In Progress").length;
+        <tr>
 
-    document.getElementById("completedTasks").textContent =
-        tasks.filter(task => task.status === "Completed").length;
+            <td>
+
+                <strong>
+                    ${escapeHTML(task.request_code)}
+                </strong>
+
+                <br>
+
+                ${escapeHTML(task.title)}
+
+            </td>
 
 
-    // Attach update buttons
-    document.querySelectorAll(".task-action").forEach(button => {
-        button.addEventListener("click", () => {
-            updateTaskStatus(Number(button.dataset.taskId));
-        });
-    });
+            <td>
+
+                ${escapeHTML(
+        task.assigned_staff_name || "Staff not found"
+    )}
+
+            </td>
+
+
+            <td>
+
+                <span class="task-priority ${getPriorityClass(task.priority)}">
+
+                    ${escapeHTML(task.priority)}
+
+                </span>
+
+            </td>
+
+
+            <td>
+
+                <span class="task-status ${getTaskStatusClass(task.status)}">
+
+                    ${escapeHTML(formatTaskStatus(task.status))}
+
+                </span>
+
+            </td>
+
+        </tr>
+
+    `).join("");
+
 }
 
 
-// Update task status
-function updateTaskStatus(taskId) {
-    const tasks = getTasks();
+/*
+==========================================
+11. FORMAT TASK STATUS
+==========================================
+*/
 
-    const task = tasks.find(item => item.id === taskId);
+function formatTaskStatus(status) {
 
-    if (!task) {
-        return;
-    }
+    const statusNames = {
 
-    const newStatus = prompt(
-        "Enter new status: Assigned, In Progress, or Completed",
-        task.status
-    );
+        pending: "Pending",
 
-    if (newStatus === null) {
-        return;
-    }
+        approved: "Approved",
 
-    const validStatuses = [
-        "Assigned",
-        "In Progress",
-        "Completed"
+        in_progress: "In Progress",
+
+        completed: "Completed",
+
+        rejected: "Rejected"
+
+    };
+
+
+    return statusNames[status] || status;
+
+}
+
+
+/*
+==========================================
+12. GET STATUS CSS CLASS
+==========================================
+*/
+
+function getTaskStatusClass(status) {
+
+    const statusClasses = {
+
+        pending: "pending",
+
+        approved: "assigned",
+
+        in_progress: "progress",
+
+        completed: "completed",
+
+        rejected: "rejected"
+
+    };
+
+
+    return statusClasses[status] || "";
+
+}
+
+
+/*
+==========================================
+13. GET PRIORITY CSS CLASS
+==========================================
+*/
+
+function getPriorityClass(priority) {
+
+    const allowedPriorities = [
+
+        "low",
+
+        "medium",
+
+        "high",
+
+        "urgent"
+
     ];
 
-    const selectedStatus = validStatuses.find(
-        status => status.toLowerCase() === newStatus.trim().toLowerCase()
-    );
 
-    if (!selectedStatus) {
-        alert("Please enter a valid task status.");
+    const value = String(priority || "").toLowerCase();
+
+
+    return allowedPriorities.includes(value)
+        ? value
+        : "medium";
+
+}
+
+
+/*
+==========================================
+14. DISPLAY MESSAGES
+==========================================
+*/
+
+function showAssignmentMessage(message, type = "success") {
+
+    const messageBox =
+        document.getElementById("assignmentMessage");
+
+
+    if (!messageBox) {
+
+        alert(message);
+
         return;
     }
 
-    task.status = selectedStatus;
 
-    saveTasks(tasks);
+    messageBox.innerHTML = "";
 
-    displayTasks();
+
+    const messageElement =
+        document.createElement("div");
+
+
+    messageElement.className =
+        `task-message ${type}`;
+
+
+    messageElement.textContent = message;
+
+
+    messageBox.appendChild(messageElement);
+
 }
 
 
-// Get CSS class for status
-function getTaskStatusClass(status) {
-    if (status === "Completed") {
-        return "completed";
-    }
+/*
+==========================================
+15. ESCAPE HTML DATA
+==========================================
+*/
 
-    if (status === "In Progress") {
-        return "progress";
-    }
-
-    return "assigned";
-}
-
-
-// Show assignment message
-function showAssignMessage(message) {
-    document.getElementById("assignMessage").textContent = message;
-}
-
-
-// Prevent HTML injection
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => {
-        const characters = {
+
+    return String(value ?? "").replace(/[&<>"']/g, character => {
+
+        const entities = {
+
             "&": "&amp;",
+
             "<": "&lt;",
+
             ">": "&gt;",
+
             '"': "&quot;",
+
             "'": "&#039;"
+
         };
 
-        return characters[character];
+
+        return entities[character];
+
     });
+
 }
 
 
-// Start page
-displayAssignTasks();
+/*
+==========================================
+16. INITIALIZE ASSIGN TASKS PAGE
+==========================================
+*/
+
+async function initializeAssignTasks() {
+
+    try {
+
+        // Step 1: Verify administrator access.
+        const allowed = await checkAssignmentAccess();
+
+        if (!allowed) return;
+
+
+        // Step 2: Retrieve information from the backend.
+        await loadAssignmentData();
+
+
+        // Step 3: Display the assignment page.
+        renderAssignmentPage();
+
+
+    } catch (error) {
+
+        console.error(
+            "Assign Tasks initialization error:",
+            error
+        );
+
+
+        const pageContent =
+            document.querySelector("#page-content");
+
+
+        if (pageContent) {
+
+            pageContent.innerHTML = `
+
+                <div class="task-message error">
+
+                    <h3>Unable to Load Assign Tasks</h3>
+
+                    <p>
+                        ${escapeHTML(error.message)}
+                    </p>
+
+                    <button
+                        type="button"
+                        onclick="initializeAssignTasks()"
+                    >
+                        Try Again
+                    </button>
+
+                </div>
+
+            `;
+
+        }
+
+    }
+
+}
+
+
+/*
+==========================================
+17. START PAGE
+==========================================
+*/
+
+// page-loader.js creates the shared layout first.
+// This script is dynamically loaded afterward,
+// so we initialize directly instead of using
+// the DOMContentLoaded event.
+
+initializeAssignTasks();
