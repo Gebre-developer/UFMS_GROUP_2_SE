@@ -1,81 +1,254 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UFMS - University Facility Management System</title>
+
+    <meta name="description"
+        content="University Facility Management System. Report campus facility problems, track maintenance requests and manage university facilities.">
+
+    <title>UFMS | University Facility Management System</title>
 
     <link rel="stylesheet" href="shared/css/variables.css">
     <link rel="stylesheet" href="shared/css/reset.css">
     <link rel="stylesheet" href="shared/css/typography.css">
     <link rel="stylesheet" href="shared/css/landing.css">
 </head>
-<body>
 
-    <!-- Top Glass Navbar -->
-    <header class="top-nav">
-        <a href="index.html" class="brand">
-            <div class="brand-icon">🏛️</div>
-            <span>UFMS Portal</span>
+<body class="landing-page">
+
+    <!-- Navigation -->
+    <header class="landing-nav">
+        <a href="index.html" class="landing-brand">
+            <span class="brand-icon">
+                <span class="icon-building">▥</span>
+            </span>
+
+            <span class="brand-name">
+                UFMS
+                <small>University Portal</small>
+            </span>
         </a>
-        <div class="nav-actions">
-            <a href="pages/login/login.html" class="btn btn-outline btn-sm">Sign In</a>
-            <a href="pages/register/register.html" class="btn btn-primary btn-sm">Register</a>
-        </div>
+
+        <nav class="nav-actions" aria-label="Main navigation">
+            <a href="pages/login/login.html" class="nav-signin">
+                Sign In
+            </a>
+
+            <a href="pages/register/register.html" class="btn btn-primary nav-register">
+                Create Account
+                <span aria-hidden="true">→</span>
+            </a>
+        </nav>
     </header>
 
-    <!-- Main Hero Section -->
-    <main class="landing-wrapper">
+    <main>
+
+        <!-- Hero Section -->
         <section class="hero-section">
-            <div class="hero-badge">🔒 Authorized University Access Only</div>
-            <h1 class="hero-title">University Facility <span>Management System</span></h1>
-            <p class="hero-subtitle">
-                Please sign in with your university credentials or register a new account to report facility issues, track repairs, or manage campus operations.
-            </p>
-            <div class="btn-group">
-                <a href="pages/login/login.html" class="btn btn-primary">Sign In to Continue →</a>
-                <a href="pages/register/register.html" class="btn btn-outline">Create New Account</a>
+
+            <div class="hero-content">
+
+                <div class="hero-badge">
+                    <span class="security-dot"></span>
+                    Authorized University Access
+                </div>
+
+                <h1>
+                    A Better Campus Starts With
+                    <span>Better Facilities.</span>
+                </h1>
+
+                <p class="hero-description">
+                    Manage university facilities in one place.
+                    Report problems, track maintenance progress
+                    and help keep your campus running smoothly.
+                </p>
+
+                <div class="hero-buttons">
+                    <a href="pages/login/login.html" class="btn btn-primary">
+                        Sign In to Continue
+                        <span aria-hidden="true">→</span>
+                    </a>
+
+                    <a href="pages/register/register.html" class="btn btn-secondary">
+                        Create New Account
+                    </a>
+                </div>
+
+                <div class="hero-note">
+                    <span aria-hidden="true">🔒</span>
+                    Secure access for authorized university users
+                </div>
+
             </div>
+
+            <!-- Campus Illustration -->
+            <div class="hero-visual" aria-label="Illustration of a university campus" role="img">
+
+                <div class="visual-circle circle-one"></div>
+                <div class="visual-circle circle-two"></div>
+
+                <div class="campus-scene">
+
+                    <div class="campus-sun"></div>
+
+                    <div class="campus-building">
+
+                        <div class="building-roof"></div>
+
+                        <div class="building-main">
+
+                            <div class="building-top">
+                                UNIVERSITY
+                            </div>
+
+                            <div class="building-columns">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+
+                            <div class="building-entrance"></div>
+
+                            <div class="building-windows">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="campus-ground"></div>
+
+                    <div class="campus-tree tree-left">
+                        <span></span>
+                    </div>
+
+                    <div class="campus-tree tree-right">
+                        <span></span>
+                    </div>
+
+                    <div class="campus-path"></div>
+
+                </div>
+
+                <div class="visual-caption">
+                    <span class="caption-icon">⌂</span>
+                    <div>
+                        <strong>University Campus</strong>
+                        <small>Better facilities, better learning</small>
+                    </div>
+                </div>
+
+            </div>
+
         </section>
 
-        <!-- Role-Based Overview (Informational Only - No Direct Access) -->
-        <section>
-            <div class="modules-header">
-                <h2>Portal Access by Role</h2>
-                <span>Authentication Required</span>
+        <!-- Portal Roles -->
+        <section class="roles-section">
+
+            <div class="section-heading">
+                <span class="section-label">WHO CAN USE UFMS?</span>
+
+                <h2>
+                    One Portal, Different Responsibilities
+                </h2>
+
+                <p>
+                    The system provides dedicated features based on
+                    each user's university role.
+                </p>
             </div>
 
-            <div class="modules-grid">
-                <div class="module-card">
-                    <div class="module-icon">🎓</div>
-                    <h3 class="module-title">Students & Faculty</h3>
-                    <p class="module-desc">Report classroom, lab, or dormitory facility issues and track live repair status.</p>
-                </div>
+            <div class="roles-grid">
 
-                <div class="module-card">
-                    <div class="module-icon">👷</div>
-                    <h3 class="module-title">Maintenance Staff</h3>
-                    <p class="module-desc">View assigned work orders, inspect problem details, and update task completion.</p>
-                </div>
+                <article class="role-card">
+                    <div class="role-icon student-icon">
+                        <span aria-hidden="true">🎓</span>
+                    </div>
 
-                <div class="module-card">
-                    <div class="module-icon">🛡️</div>
-                    <h3 class="module-title">Facility Administrators</h3>
-                    <p class="module-desc">Manage campus buildings, dispatch technicians, and oversee user permissions.</p>
-                </div>
+                    <h3>Students & Faculty</h3>
+
+                    <p>
+                        Report classroom, laboratory and dormitory
+                        facility problems and track repair progress.
+                    </p>
+
+                    <span class="role-label">Report & Track Issues</span>
+                </article>
+
+                <article class="role-card">
+                    <div class="role-icon staff-icon">
+                        <span aria-hidden="true">🛠️</span>
+                    </div>
+
+                    <h3>Maintenance Staff</h3>
+
+                    <p>
+                        View assigned maintenance requests, inspect
+                        reported problems and update task progress.
+                    </p>
+
+                    <span class="role-label">Manage Assigned Tasks</span>
+                </article>
+
+                <article class="role-card">
+                    <div class="role-icon admin-icon">
+                        <span aria-hidden="true">🛡️</span>
+                    </div>
+
+                    <h3>Facility Administrators</h3>
+
+                    <p>
+                        Manage campus buildings, assign maintenance
+                        work and oversee university facility operations.
+                    </p>
+
+                    <span class="role-label">Manage Campus Operations</span>
+                </article>
+
             </div>
+
         </section>
+
+        <!-- Call to Action -->
+        <section class="cta-section">
+            <div>
+                <h2>Ready to access the university portal?</h2>
+                <p>Sign in with your university account to get started.</p>
+            </div>
+
+            <a href="pages/login/login.html" class="btn btn-light">
+                Access UFMS →
+            </a>
+        </section>
+
     </main>
 
+    <!-- Footer -->
     <footer class="landing-footer">
-        &copy; 2026 University Facility Management System (UFMS). All rights reserved.
+
+        <a href="index.html" class="footer-brand">
+            UFMS
+        </a>
+
+        <p>
+            University Facility Management System
+        </p>
+
+        <p class="copyright">
+            &copy; 2026 UFMS. All rights reserved.
+        </p>
+
     </footer>
 
-    <script>
-        // Automatically forward already logged-in users to their dashboard
-        if (localStorage.getItem('token') || localStorage.getItem('user')) {
-            window.location.href = 'pages/dashboard/dashboard.html';
-        }
-    </script>
 </body>
+
 </html>
