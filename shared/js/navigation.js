@@ -4,13 +4,6 @@
    Role-based sidebar navigation
 ========================================== */
 
-
-/*
-==========================================
-1. NAVIGATION CONFIGURATION
-==========================================
-*/
-
 const navigationItems = [
     {
         heading: "MAIN MENU",
@@ -23,7 +16,6 @@ const navigationItems = [
             }
         ]
     },
-
     {
         heading: "FACILITY MANAGEMENT",
         links: [
@@ -60,7 +52,6 @@ const navigationItems = [
             }
         ]
     },
-
     {
         heading: "SYSTEM MANAGEMENT",
         links: [
@@ -87,28 +78,22 @@ const navigationItems = [
 ];
 
 
-/*
-==========================================
-2. PAGE PATH
-==========================================
-*/
+/* ==========================================
+   1. PAGE PATH
+========================================== */
 
 function getPageBasePath() {
-
     return window.location.pathname.includes("/pages/")
         ? "../../"
         : "./";
 }
 
 
-/*
-==========================================
-3. CHECK NAVIGATION PERMISSION
-==========================================
-*/
+/* ==========================================
+   2. CHECK NAVIGATION PERMISSION
+========================================== */
 
 function canShowNavigationLink(link, user) {
-
     if (!user || !user.role) {
         return false;
     }
@@ -125,51 +110,38 @@ function canShowNavigationLink(link, user) {
 }
 
 
-/*
-==========================================
-4. CREATE SIDEBAR
-==========================================
-*/
+/* ==========================================
+   3. CREATE SIDEBAR
+========================================== */
 
 function createSidebar() {
-
     const sidebar = document.querySelector("#sidebar");
 
     if (!sidebar) return;
 
     const user = getCurrentUser();
-
     const basePath = getPageBasePath();
-
     const pagePath = window.location.pathname;
 
     let sidebarHTML = `
         <div class="sidebar-brand">
-
             <div class="brand-icon">🏛️</div>
 
             <div class="brand-name">
                 UFMS
                 <span>Facility Management</span>
             </div>
-
         </div>
 
         <div class="sidebar-content">
     `;
 
-
     navigationItems.forEach(group => {
-
-        // Show only links allowed for this user.
         const visibleLinks = group.links.filter(link =>
             canShowNavigationLink(link, user)
         );
 
-        // Do not display empty navigation groups.
-        if (visibleLinks.length === 0) {
-            return;
-        }
+        if (visibleLinks.length === 0) return;
 
         sidebarHTML += `
             <div class="sidebar-heading">
@@ -177,9 +149,7 @@ function createSidebar() {
             </div>
         `;
 
-
         visibleLinks.forEach(link => {
-
             const fullPath = basePath + "pages/" + link.path;
 
             const isActive = pagePath.endsWith(link.path)
@@ -195,32 +165,23 @@ function createSidebar() {
                     </span>
 
                     <span>${link.name}</span>
-
                 </a>
             `;
-
         });
-
     });
-
 
     sidebarHTML += `
         </div>
 
         <div class="sidebar-footer">
-
             <a href="${basePath}pages/login/login.html"
                id="logoutButton">
 
                 <span>🚪</span>
-
                 <span>Logout</span>
-
             </a>
-
         </div>
     `;
-
 
     sidebar.innerHTML = sidebarHTML;
 
@@ -228,57 +189,126 @@ function createSidebar() {
 }
 
 
-/*
-==========================================
-5. LOGOUT
-==========================================
-*/
+/* ==========================================
+   4. LOGOUT
+========================================== */
 
 function setupLogout() {
-
     const logoutButton = document.querySelector("#logoutButton");
 
     if (!logoutButton) return;
 
     logoutButton.addEventListener("click", async function (event) {
-
         event.preventDefault();
 
         try {
-
             await logoutUser();
-
         } catch (error) {
-
             console.warn("Logout request failed:", error.message);
-
         }
 
         window.location.href =
             getPageBasePath() + "pages/login/login.html";
-
     });
 }
 
 
-/*
-==========================================
-6. MOBILE SIDEBAR
-==========================================
-*/
+/* ==========================================
+   5. MOBILE SIDEBAR
+========================================== */
 
 function setupMobileMenu() {
-
     const menuButton = document.querySelector("#menuToggle");
-
     const sidebar = document.querySelector("#sidebar");
 
     if (!menuButton || !sidebar) return;
 
-    menuButton.addEventListener("click", () => {
+    // Create the dark background behind the open sidebar.
+    let backdrop = document.querySelector("#sidebarBackdrop");
 
-        sidebar.classList.toggle("open");
+    if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "sidebarBackdrop";
+        backdrop.className = "sidebar-backdrop";
+        backdrop.setAttribute("aria-hidden", "true");
 
+        document.body.appendChild(backdrop);
+    }
+
+    function openSidebar() {
+        if (window.innerWidth > 768) return;
+
+        sidebar.classList.add("open");
+        backdrop.classList.add("visible");
+
+        document.body.classList.add("sidebar-open");
+
+        menuButton.setAttribute("aria-expanded", "true");
+    }
+
+    function closeSidebar() {
+        sidebar.classList.remove("open");
+        backdrop.classList.remove("visible");
+
+        document.body.classList.remove("sidebar-open");
+
+        menuButton.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleSidebar() {
+        if (sidebar.classList.contains("open")) {
+            closeSidebar();
+        } else {
+            openSidebar();
+        }
+    }
+
+    // Open or close using the menu icon.
+    menuButton.addEventListener("click", toggleSidebar);
+
+    // Close when the dark background is clicked.
+    backdrop.addEventListener("click", closeSidebar);
+
+    // Close when the user clicks outside the sidebar.
+    document.addEventListener("click", function (event) {
+        if (
+            window.innerWidth <= 768 &&
+            sidebar.classList.contains("open") &&
+            !sidebar.contains(event.target) &&
+            !menuButton.contains(event.target)
+        ) {
+            closeSidebar();
+        }
     });
 
+    // Close when a navigation link is selected.
+    sidebar.addEventListener("click", function (event) {
+        if (event.target.closest(".sidebar-link")) {
+            closeSidebar();
+        }
+    });
+
+    // Close when Escape is pressed.
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeSidebar();
+        }
+    });
+
+    // Close automatically when changing to desktop width.
+    window.addEventListener("resize", function () {
+        if (window.innerWidth > 768) {
+            closeSidebar();
+        }
+    });
+
+    menuButton.setAttribute("aria-expanded", "false");
 }
+
+
+/* ==========================================
+   6. GLOBAL FUNCTIONS
+========================================== */
+
+window.createSidebar = createSidebar;
+window.setupMobileMenu = setupMobileMenu;
