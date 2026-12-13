@@ -12,6 +12,10 @@ let availableStaff = [];
 
 const currentUser = () => getCurrentUser();
 
+/* =========================================
+   HELPER FUNCTIONS
+========================================= */
+
 function escapeRequestText(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
         "&": "&amp;",
@@ -31,12 +35,16 @@ function displayStatus(status) {
         rejected: "Rejected"
     };
 
-    return labels[String(status || "").toLowerCase()] || status || "Unknown";
+    const normalizedStatus = String(status || "").toLowerCase();
+
+    return labels[normalizedStatus] || status || "Unknown";
 }
 
 function displayPriority(priority) {
-    return String(priority || "").charAt(0).toUpperCase() +
-        String(priority || "").slice(1).toLowerCase();
+    const value = String(priority || "");
+
+    return value.charAt(0).toUpperCase() +
+        value.slice(1).toLowerCase();
 }
 
 function formatRequestDate(value) {
@@ -53,6 +61,7 @@ function formatRequestDate(value) {
 
 function showRequestMessage(message) {
     const messageBox = document.getElementById("requestMessage");
+
     if (!messageBox) return;
 
     messageBox.textContent = message;
@@ -74,8 +83,8 @@ async function requestApi(endpoint, options = {}) {
         ...options,
         credentials: "include",
         headers: {
-            "Content-Type": "application/json",
-            ...(options.headers || {})
+            ...(options.headers || {}),
+            "Content-Type": "application/json"
         }
     });
 
@@ -84,12 +93,14 @@ async function requestApi(endpoint, options = {}) {
     try {
         result = await response.json();
     } catch {
-        throw new Error("The server returned an invalid response.");
+        throw new Error(
+            "The server returned an invalid response. Please try again."
+        );
     }
 
     if (!response.ok || result.success === false) {
         throw new Error(
-            result.message || "The request could not be completed."
+            result.message || `Request failed with status ${response.status}.`
         );
     }
 
@@ -118,13 +129,22 @@ async function loadRequestBuildings() {
 
     if (!buildingSelect) return;
 
-    const activeBuildings = requestBuildings.filter(building =>
-        String(building.status).toLowerCase() === "active"
+    // The database uses "operational" for available buildings.
+    const operationalBuildings = requestBuildings.filter(building =>
+        String(building.status || "").toLowerCase() === "operational"
     );
+
+    if (!operationalBuildings.length) {
+        buildingSelect.innerHTML = `
+            <option value="">No operational buildings available</option>
+        `;
+        return;
+    }
 
     buildingSelect.innerHTML = `
         <option value="">Select Building</option>
-        ${activeBuildings.map(building => `
+
+        ${operationalBuildings.map(building => `
             <option value="${Number(building.id)}">
                 ${escapeRequestText(building.name)}
             </option>
@@ -138,8 +158,8 @@ async function loadAvailableStaff() {
     const staff = result.data?.staff || [];
 
     availableStaff = staff.filter(member =>
-        String(member.availability).toLowerCase() === "available" &&
-        String(member.account_status).toLowerCase() === "active"
+        String(member.availability || "").toLowerCase() === "available" &&
+        String(member.account_status || "").toLowerCase() === "active"
     );
 }
 
@@ -305,6 +325,7 @@ function renderMaintenanceRequestsPage() {
                     <div class="request-form-footer">
                         <button type="button" class="request-cancel-button"
                             id="cancelRequestButton">Cancel</button>
+
                         <button type="submit" class="request-save-button"
                             id="submitRequestButton">Submit Request</button>
                     </div>
@@ -319,6 +340,7 @@ function renderMaintenanceRequestsPage() {
                     <button type="button" class="request-close"
                         id="closeDetailsModal" aria-label="Close">&times;</button>
                 </div>
+
                 <div class="request-details" id="requestDetailsContent"></div>
             </div>
         </div>
@@ -335,20 +357,28 @@ function renderMaintenanceRequestsPage() {
 ========================================= */
 
 function refreshRequestIcons() {
-    if (window.lucide) window.lucide.createIcons();
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
 }
 
 function renderRequestStatistics() {
     const statistics = document.getElementById("requestStatistics");
+
     if (!statistics) return;
 
     const total = maintenanceRequests.length;
-    const pending = maintenanceRequests.filter(r => r.status === "pending").length;
-    const progress = maintenanceRequests.filter(r =>
-        ["approved", "in_progress"].includes(r.status)
+
+    const pending = maintenanceRequests.filter(request =>
+        request.status === "pending"
     ).length;
-    const completed = maintenanceRequests.filter(r =>
-        r.status === "completed"
+
+    const progress = maintenanceRequests.filter(request =>
+        ["approved", "in_progress"].includes(request.status)
+    ).length;
+
+    const completed = maintenanceRequests.filter(request =>
+        request.status === "completed"
     ).length;
 
     statistics.innerHTML = `
@@ -358,7 +388,8 @@ function renderRequestStatistics() {
                     <i data-lucide="clipboard-list"></i>
                 </div>
             </div>
-            <h3>${total}</h3><p>Total Requests</p>
+            <h3>${total}</h3>
+            <p>Total Requests</p>
         </div>
 
         <div class="request-stat-card">
@@ -367,7 +398,8 @@ function renderRequestStatistics() {
                     <i data-lucide="clock"></i>
                 </div>
             </div>
-            <h3>${pending}</h3><p>Pending Requests</p>
+            <h3>${pending}</h3>
+            <p>Pending Requests</p>
         </div>
 
         <div class="request-stat-card">
@@ -376,7 +408,8 @@ function renderRequestStatistics() {
                     <i data-lucide="wrench"></i>
                 </div>
             </div>
-            <h3>${progress}</h3><p>Active Requests</p>
+            <h3>${progress}</h3>
+            <p>Active Requests</p>
         </div>
 
         <div class="request-stat-card">
@@ -385,7 +418,8 @@ function renderRequestStatistics() {
                     <i data-lucide="check-circle"></i>
                 </div>
             </div>
-            <h3>${completed}</h3><p>Completed Requests</p>
+            <h3>${completed}</h3>
+            <p>Completed Requests</p>
         </div>
     `;
 
@@ -399,7 +433,7 @@ function getStatusClass(status) {
         in_progress: "status-progress",
         completed: "status-completed",
         rejected: "status-rejected"
-    })[status] || "status-pending";
+    })[String(status || "").toLowerCase()] || "status-pending";
 }
 
 function getPriorityClass(priority) {
@@ -408,7 +442,7 @@ function getPriorityClass(priority) {
         medium: "priority-medium",
         high: "priority-high",
         urgent: "priority-urgent"
-    })[String(priority).toLowerCase()] || "priority-medium";
+    })[String(priority || "").toLowerCase()] || "priority-medium";
 }
 
 /* =========================================
@@ -417,14 +451,19 @@ function getPriorityClass(priority) {
 
 function renderRequestTable() {
     const tableBody = document.getElementById("requestsTableBody");
+
     if (!tableBody) return;
 
-    const searchText = document.getElementById("requestSearch")
-        .value.trim().toLowerCase();
+    const searchInput = document.getElementById("requestSearch");
+    const statusInput = document.getElementById("statusFilter");
+    const priorityInput = document.getElementById("priorityFilter");
+    const categoryInput = document.getElementById("categoryFilter");
 
-    const selectedStatus = document.getElementById("statusFilter").value;
-    const selectedPriority = document.getElementById("priorityFilter").value;
-    const selectedCategory = document.getElementById("categoryFilter").value;
+    const searchText = searchInput?.value.trim().toLowerCase() || "";
+
+    const selectedStatus = statusInput?.value || "All";
+    const selectedPriority = priorityInput?.value || "All";
+    const selectedCategory = categoryInput?.value || "All";
 
     const filteredRequests = maintenanceRequests.filter(request => {
         const requestCode = request.request_code || request.id;
@@ -440,10 +479,12 @@ function renderRequestTable() {
         );
 
         return matchesSearch &&
-            (selectedStatus === "All" || request.status === selectedStatus) &&
+            (selectedStatus === "All" ||
+                String(request.status).toLowerCase() === selectedStatus) &&
             (selectedPriority === "All" ||
                 String(request.priority).toLowerCase() === selectedPriority) &&
-            (selectedCategory === "All" || request.category === selectedCategory);
+            (selectedCategory === "All" ||
+                String(request.category).toLowerCase() === selectedCategory.toLowerCase());
     });
 
     if (!filteredRequests.length) {
@@ -458,6 +499,7 @@ function renderRequestTable() {
                 </td>
             </tr>
         `;
+
         refreshRequestIcons();
         return;
     }
@@ -466,6 +508,7 @@ function renderRequestTable() {
 
     tableBody.innerHTML = filteredRequests.map(request => {
         const requestCode = request.request_code || `REQ-${request.id}`;
+
         const canManage = role === "admin";
         const canUpdate = role === "admin" || role === "staff";
 
@@ -481,12 +524,14 @@ function renderRequestTable() {
                     <div class="request-problem">
                         ${escapeRequestText(request.title)}
                     </div>
+
                     <div class="request-location">
                         ${escapeRequestText(request.location)}
                     </div>
                 </td>
 
-                <td>${escapeRequestText(request.building_name)}</td>
+                <td>${escapeRequestText(request.building_name || "-")}</td>
+
                 <td>${escapeRequestText(request.category)}</td>
 
                 <td>
@@ -505,28 +550,34 @@ function renderRequestTable() {
 
                 <td>
                     <div class="request-actions">
+
                         <button type="button" class="request-action-button"
-                            data-action="view" data-id="${Number(request.id)}"
+                            data-action="view"
+                            data-id="${Number(request.id)}"
                             title="View details">
                             <i data-lucide="eye"></i>
                         </button>
 
                         ${canUpdate ? `
                             <button type="button" class="request-action-button"
-                                data-action="update" data-id="${Number(request.id)}"
+                                data-action="update"
+                                data-id="${Number(request.id)}"
                                 title="Update status">
                                 <i data-lucide="refresh-cw"></i>
                             </button>
                         ` : ""}
 
-                        ${canManage && request.status === "pending" &&
+                        ${canManage &&
+                request.status === "pending" &&
                 !request.assigned_to ? `
                             <button type="button" class="request-action-button"
-                                data-action="assign" data-id="${Number(request.id)}"
+                                data-action="assign"
+                                data-id="${Number(request.id)}"
                                 title="Assign staff">
                                 <i data-lucide="user-round"></i>
                             </button>
                         ` : ""}
+
                     </div>
                 </td>
             </tr>
@@ -541,16 +592,21 @@ function renderRequestTable() {
 ========================================= */
 
 function openRequestModal() {
-    document.getElementById("requestForm").reset();
-    document.getElementById("requestModal").classList.add("show");
+    const form = document.getElementById("requestForm");
+    const modal = document.getElementById("requestModal");
+
+    if (!form || !modal) return;
+
+    form.reset();
+    modal.classList.add("show");
 }
 
 function closeRequestModal() {
-    document.getElementById("requestModal").classList.remove("show");
+    document.getElementById("requestModal")?.classList.remove("show");
 }
 
 function closeDetailsModal() {
-    document.getElementById("detailsModal").classList.remove("show");
+    document.getElementById("detailsModal")?.classList.remove("show");
 }
 
 /* =========================================
@@ -561,11 +617,13 @@ async function saveNewRequest(event) {
     event.preventDefault();
 
     const submitButton = document.getElementById("submitRequestButton");
-    submitButton.disabled = true;
-    submitButton.textContent = "Submitting...";
+
+    if (!submitButton || submitButton.disabled) return;
 
     const requestData = {
-        building_id: Number(document.getElementById("requestBuilding").value),
+        building_id: Number(
+            document.getElementById("requestBuilding").value
+        ),
         location: document.getElementById("requestRoom").value.trim(),
         category: document.getElementById("requestCategory").value,
         priority: document.getElementById("requestPriority").value,
@@ -581,10 +639,11 @@ async function saveNewRequest(event) {
         !requestData.description
     ) {
         showRequestMessage("Please complete all required fields.");
-        submitButton.disabled = false;
-        submitButton.textContent = "Submit Request";
         return;
     }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting...";
 
     try {
         await requestApi("/maintenance-requests", {
@@ -593,6 +652,7 @@ async function saveNewRequest(event) {
         });
 
         closeRequestModal();
+
         document.getElementById("requestForm").reset();
 
         await loadMaintenanceRequests();
@@ -600,7 +660,9 @@ async function saveNewRequest(event) {
         showRequestMessage("Maintenance request saved successfully.");
 
     } catch (error) {
+        console.error("Saving maintenance request failed:", error);
         showRequestMessage(error.message);
+
     } finally {
         submitButton.disabled = false;
         submitButton.textContent = "Submit Request";
@@ -612,14 +674,17 @@ async function saveNewRequest(event) {
 ========================================= */
 
 function viewRequestDetails(requestId) {
-    const request = maintenanceRequests.find(
-        item => Number(item.id) === Number(requestId)
+    const request = maintenanceRequests.find(item =>
+        Number(item.id) === Number(requestId)
     );
 
-    if (!request) return;
+    if (!request) {
+        showRequestMessage("Request details could not be found.");
+        return;
+    }
 
     const details = [
-        ["Request ID", request.request_code],
+        ["Request ID", request.request_code || `REQ-${request.id}`],
         ["Problem", request.title],
         ["Building", request.building_name],
         ["Room / Location", request.location],
@@ -638,6 +703,7 @@ function viewRequestDetails(requestId) {
                 <div class="request-detail-label">
                     ${escapeRequestText(label)}
                 </div>
+
                 <div class="request-detail-value">
                     ${escapeRequestText(value || "-")}
                 </div>
@@ -652,8 +718,8 @@ function viewRequestDetails(requestId) {
 ========================================= */
 
 async function updateRequestStatus(requestId) {
-    const request = maintenanceRequests.find(
-        item => Number(item.id) === Number(requestId)
+    const request = maintenanceRequests.find(item =>
+        Number(item.id) === Number(requestId)
     );
 
     if (!request) return;
@@ -700,9 +766,11 @@ async function updateRequestStatus(requestId) {
         });
 
         await loadMaintenanceRequests();
+
         showRequestMessage("Request status updated successfully.");
 
     } catch (error) {
+        console.error("Updating request status failed:", error);
         showRequestMessage(error.message);
     }
 }
@@ -712,8 +780,8 @@ async function updateRequestStatus(requestId) {
 ========================================= */
 
 async function assignMaintenanceStaff(requestId) {
-    const request = maintenanceRequests.find(
-        item => Number(item.id) === Number(requestId)
+    const request = maintenanceRequests.find(item =>
+        Number(item.id) === Number(requestId)
     );
 
     if (!request) return;
@@ -739,8 +807,8 @@ async function assignMaintenanceStaff(requestId) {
 
         const staffId = Number(selectedStaff.trim());
 
-        const staffMember = availableStaff.find(
-            member => Number(member.id) === staffId
+        const staffMember = availableStaff.find(member =>
+            Number(member.id) === staffId
         );
 
         if (!staffMember) {
@@ -763,6 +831,7 @@ async function assignMaintenanceStaff(requestId) {
         );
 
     } catch (error) {
+        console.error("Assigning maintenance staff failed:", error);
         showRequestMessage(error.message);
     }
 }
@@ -773,43 +842,56 @@ async function assignMaintenanceStaff(requestId) {
 
 function setupRequestEvents() {
     document.getElementById("addRequestButton")
-        .addEventListener("click", openRequestModal);
+        ?.addEventListener("click", openRequestModal);
 
     document.getElementById("closeRequestModal")
-        .addEventListener("click", closeRequestModal);
+        ?.addEventListener("click", closeRequestModal);
 
     document.getElementById("cancelRequestButton")
-        .addEventListener("click", closeRequestModal);
+        ?.addEventListener("click", closeRequestModal);
 
     document.getElementById("closeDetailsModal")
-        .addEventListener("click", closeDetailsModal);
+        ?.addEventListener("click", closeDetailsModal);
 
     document.getElementById("requestForm")
-        .addEventListener("submit", saveNewRequest);
+        ?.addEventListener("submit", saveNewRequest);
 
     document.getElementById("requestSearch")
-        .addEventListener("input", renderRequestTable);
+        ?.addEventListener("input", renderRequestTable);
 
     document.getElementById("statusFilter")
-        .addEventListener("change", renderRequestTable);
+        ?.addEventListener("change", renderRequestTable);
 
     document.getElementById("priorityFilter")
-        .addEventListener("change", renderRequestTable);
+        ?.addEventListener("change", renderRequestTable);
 
     document.getElementById("categoryFilter")
-        .addEventListener("change", renderRequestTable);
+        ?.addEventListener("change", renderRequestTable);
 
     document.getElementById("requestsTableBody")
-        .addEventListener("click", event => {
+        ?.addEventListener("click", event => {
             const button = event.target.closest("[data-action]");
+
             if (!button) return;
 
             const action = button.dataset.action;
             const requestId = Number(button.dataset.id);
 
-            if (action === "view") viewRequestDetails(requestId);
-            if (action === "update") updateRequestStatus(requestId);
-            if (action === "assign") assignMaintenanceStaff(requestId);
+            if (!Number.isSafeInteger(requestId) || requestId <= 0) {
+                return;
+            }
+
+            if (action === "view") {
+                viewRequestDetails(requestId);
+            }
+
+            if (action === "update") {
+                updateRequestStatus(requestId);
+            }
+
+            if (action === "assign") {
+                assignMaintenanceStaff(requestId);
+            }
         });
 
     document.querySelectorAll(".request-modal").forEach(modal => {
@@ -836,12 +918,31 @@ async function initializeMaintenanceRequestsPage() {
     renderMaintenanceRequestsPage();
 
     try {
-        await Promise.all([
+        const results = await Promise.allSettled([
             loadMaintenanceRequests(),
             loadRequestBuildings()
         ]);
+
+        const failedRequests = results.filter(
+            result => result.status === "rejected"
+        );
+
+        if (failedRequests.length) {
+            failedRequests.forEach(result => {
+                console.error(
+                    "Maintenance page loading error:",
+                    result.reason
+                );
+            });
+
+            showRequestMessage(
+                failedRequests[0].reason?.message ||
+                "Some maintenance page data could not be loaded."
+            );
+        }
+
     } catch (error) {
-        console.error("Maintenance requests loading error:", error);
+        console.error("Maintenance requests initialization error:", error);
         showRequestMessage(error.message);
     }
 }

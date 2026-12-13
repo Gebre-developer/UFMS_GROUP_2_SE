@@ -1,58 +1,86 @@
+
 // =====================================
-// REQUEST DETAILS PAGE
+// UFMS - REQUEST DETAILS PAGE
+// Connected to PHP API and Neon Database
 // =====================================
 
-// Demo request information
-const sampleRequest = {
-    id: "REQ-1001",
-    title: "Broken classroom lighting",
-    status: "In Progress",
-    priority: "High",
+const REQUEST_DETAILS_API = `${AUTH_CONFIG.apiBaseUrl}/api`;
 
-    reporter: "Abebe Worku",
-    email: "abebe@example.com",
-
-    building: "Engineering Building",
-    location: "Room 204",
-    category: "Electrical",
-
-    submitted: "December 1, 2026",
-
-    description:
-        "Several lights in the classroom are not working. " +
-        "Students are having difficulty seeing the board clearly.",
-
-    staff: "Dawit Mekonnen",
-    staffRole: "Electrical Maintenance Technician"
-};
+let currentRequest = null;
 
 
-// Get request from localStorage if available
-function getRequest() {
-    const params = new URLSearchParams(window.location.search);
-    const requestId = params.get("id");
+// =====================================
+// 1. API REQUEST HELPER
+// =====================================
 
-    const savedRequests = JSON.parse(
-        localStorage.getItem("ufmsReports") || "[]"
-    );
+async function requestDetailsApi(endpoint, options = {}) {
+    const response = await fetch(`${REQUEST_DETAILS_API}${endpoint}`, {
+        credentials: "include",
+        ...options,
+        headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {})
+        }
+    });
 
-    const foundRequest = savedRequests.find(
-        request => String(request.id) === requestId
-    );
+    let result;
 
-    return foundRequest || sampleRequest;
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || result.success === false) {
+        throw new Error(result.message || "Unable to complete the request.");
+    }
+
+    return result;
 }
 
 
-// Convert status into a CSS class
-function getStatusClass(status) {
-    const value = String(status).toLowerCase();
+// =====================================
+// 2. GET REQUEST ID FROM URL
+// =====================================
 
-    if (value.includes("complete")) {
+function getRequestIdFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("id");
+}
+
+
+// =====================================
+// 3. FORMAT BACKEND VALUES
+// =====================================
+
+function formatStatus(status) {
+    const statuses = {
+        pending: "Pending",
+        approved: "Approved",
+        in_progress: "In Progress",
+        completed: "Completed",
+        rejected: "Rejected"
+    };
+
+    return statuses[String(status || "").toLowerCase()] || status || "Pending";
+}
+
+
+function formatPriority(priority) {
+    const value = String(priority || "medium").toLowerCase();
+
+    return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+
+function getStatusClass(status) {
+    const value = String(status || "").toLowerCase();
+
+    if (value === "completed") {
         return "status-completed";
     }
 
-    if (value.includes("progress")) {
+    if (value === "in_progress" || value === "approved") {
         return "status-progress";
     }
 
@@ -60,220 +88,27 @@ function getStatusClass(status) {
 }
 
 
-// Display request information
-function displayRequest() {
-    const request = getRequest();
-
-    const mainContent = document.querySelector(".main-content");
-
-    if (!mainContent) {
-        console.error("Main content area was not found.");
-        return;
+function formatDate(dateValue) {
+    if (!dateValue) {
+        return "Not provided";
     }
 
-    mainContent.insertAdjacentHTML("beforeend", `
-        <div class="request-heading">
-            <div>
-                <h2>${escapeHTML(request.title || "Maintenance Request")}</h2>
-                <p class="request-id">
-                    Request ID: ${escapeHTML(request.id || "REQ-1001")}
-                </p>
-            </div>
+    const date = new Date(dateValue);
 
-            <span class="request-status ${getStatusClass(request.status || "Pending")}">
-                ${escapeHTML(request.status || "Pending")}
-            </span>
-        </div>
+    if (Number.isNaN(date.getTime())) {
+        return "Not provided";
+    }
 
-        <div class="details-container">
-
-            <!-- Left column -->
-            <div>
-
-                <section class="details-card">
-                    <h3>Request Information</h3>
-
-                    <div class="info-grid">
-                        <div class="info-item">
-                            <small>Building</small>
-                            <strong>${escapeHTML(request.building || "Not provided")}</strong>
-                        </div>
-
-                        <div class="info-item">
-                            <small>Location</small>
-                            <strong>${escapeHTML(request.location || "Not provided")}</strong>
-                        </div>
-
-                        <div class="info-item">
-                            <small>Category</small>
-                            <strong>${escapeHTML(request.category || "Not provided")}</strong>
-                        </div>
-
-                        <div class="info-item">
-                            <small>Submitted Date</small>
-                            <strong>${escapeHTML(request.submitted || "Not provided")}</strong>
-                        </div>
-
-                        <div class="info-item">
-                            <small>Priority</small>
-                            <strong>
-                                <span class="request-priority priority-${String(request.priority || "medium").toLowerCase()}">
-                                    ${escapeHTML(request.priority || "Medium")}
-                                </span>
-                            </strong>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="details-card">
-                    <h3>Problem Description</h3>
-                    <p class="request-description">
-                        ${escapeHTML(request.description || "No description provided.")}
-                    </p>
-                </section>
-
-                <section class="details-card">
-                    <h3>Progress History</h3>
-
-                    <div class="timeline">
-                        <div class="timeline-item">
-                            <span class="timeline-dot"></span>
-                            <strong>Request Submitted</strong>
-                            <p>The maintenance request was created.</p>
-                            <small>${escapeHTML(request.submitted || "Date unavailable")}</small>
-                        </div>
-
-                        <div class="timeline-item">
-                            <span class="timeline-dot"></span>
-                            <strong>Request Under Review</strong>
-                            <p>The request was reviewed by the facility team.</p>
-                            <small>Awaiting actual activity record</small>
-                        </div>
-
-                        <div class="timeline-item">
-                            <span class="timeline-dot"></span>
-                            <strong>Current Status</strong>
-                            <p>${escapeHTML(request.status || "Pending")}</p>
-                            <small>Current request status</small>
-                        </div>
-                    </div>
-                </section>
-
-            </div>
-
-            <!-- Right column -->
-            <div>
-
-                <section class="details-card">
-                    <h3>Reported By</h3>
-
-                    <div class="info-item">
-                        <small>Full Name</small>
-                        <strong>${escapeHTML(request.reporter || request.name || "Not provided")}</strong>
-                    </div>
-
-                    <div class="info-item" style="margin-top: 15px;">
-                        <small>Email Address</small>
-                        <strong>${escapeHTML(request.email || "Not provided")}</strong>
-                    </div>
-                </section>
-
-                <section class="details-card">
-                    <h3>Assigned Maintenance Staff</h3>
-
-                    <div class="staff-box">
-                        <div class="staff-avatar">
-                            DM
-                        </div>
-
-                        <div class="staff-info">
-                            <strong>${escapeHTML(request.staff || "Not assigned")}</strong>
-                            <small>${escapeHTML(request.staffRole || "Maintenance Staff")}</small>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="details-card">
-                    <h3>Update Request</h3>
-
-                    <div class="form-group">
-                        <label for="newStatus">Change Status</label>
-
-                        <select class="form-control" id="newStatus">
-                            <option value="Pending">Pending</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Completed">Completed</option>
-                        </select>
-                    </div>
-
-                    <div class="details-actions">
-                        <button class="btn btn-primary" id="updateStatus">
-                            Update Status
-                        </button>
-                    </div>
-
-                    <p id="updateMessage" style="margin-top: 12px; font-size: 13px;"></p>
-                </section>
-
-            </div>
-        </div>
-    `);
-
-    document.getElementById("newStatus").value =
-        request.status || "Pending";
-
-    document.getElementById("updateStatus").addEventListener(
-        "click",
-        updateRequestStatus
-    );
+    return date.toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+    });
 }
 
 
-// Update status in localStorage
-function updateRequestStatus() {
-    const request = getRequest();
-
-    const newStatus = document.getElementById("newStatus").value;
-    const requestId = String(request.id || "REQ-1001");
-
-    let savedRequests = JSON.parse(
-        localStorage.getItem("ufmsReports") || "[]"
-    );
-
-    const index = savedRequests.findIndex(
-        item => String(item.id) === requestId
-    );
-
-    if (index !== -1) {
-        savedRequests[index].status = newStatus;
-
-        localStorage.setItem(
-            "ufmsReports",
-            JSON.stringify(savedRequests)
-        );
-    }
-
-    const message = document.getElementById("updateMessage");
-
-    message.textContent = index !== -1
-        ? "Request status updated successfully."
-        : "This is demo data. Connect the backend to save changes.";
-
-    // Refresh displayed information
-    const oldHeading = document.querySelector(".request-heading");
-    const oldContainer = document.querySelector(".details-container");
-
-    if (index !== -1) {
-        oldHeading.remove();
-        oldContainer.remove();
-        displayRequest();
-    }
-}
-
-
-// Protect displayed text from HTML injection
-function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => {
+function escapeDetailsHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => {
         const characters = {
             "&": "&amp;",
             "<": "&lt;",
@@ -287,5 +122,396 @@ function escapeHTML(value) {
 }
 
 
-// Start page
-displayRequest();
+// =====================================
+// 4. LOAD REQUEST DETAILS
+// =====================================
+
+async function loadRequestDetails() {
+    const mainContent = document.querySelector(".main-content");
+
+    if (!mainContent) {
+        console.error("Main content area was not found.");
+        return;
+    }
+
+    const requestId = getRequestIdFromUrl();
+
+    if (!requestId) {
+        showRequestError("No request ID was provided in the URL.");
+        return;
+    }
+
+    mainContent.innerHTML = `
+        <div class="details-card">
+            <p>Loading maintenance request details...</p>
+        </div>
+    `;
+
+    try {
+        const result = await requestDetailsApi("/maintenance-requests");
+
+        const requests = result.data?.requests || [];
+
+        currentRequest = requests.find(request =>
+            String(request.id) === String(requestId) ||
+            String(request.request_code) === String(requestId)
+        );
+
+        if (!currentRequest) {
+            showRequestError(
+                "The requested maintenance record was not found or you do not have permission to view it."
+            );
+            return;
+        }
+
+        displayRequest(currentRequest);
+
+    } catch (error) {
+        console.error("Request details error:", error);
+
+        showRequestError(
+            error.message || "Unable to load request details."
+        );
+    }
+}
+
+
+// =====================================
+// 5. DISPLAY ERROR
+// =====================================
+
+function showRequestError(message) {
+    const mainContent = document.querySelector(".main-content");
+
+    if (!mainContent) return;
+
+    mainContent.innerHTML = `
+        <section class="details-card">
+            <h3>Unable to Load Request</h3>
+            <p>${escapeDetailsHTML(message)}</p>
+        </section>
+    `;
+}
+
+
+// =====================================
+// 6. DISPLAY REQUEST INFORMATION
+// =====================================
+
+function displayRequest(request) {
+    const mainContent = document.querySelector(".main-content");
+
+    if (!mainContent) return;
+
+    const requestCode = request.request_code || request.id;
+    const status = formatStatus(request.status);
+    const priority = formatPriority(request.priority);
+
+    const building =
+        request.building_name ||
+        request.building ||
+        "Not provided";
+
+    const reporter =
+        request.reporter_name ||
+        request.full_name ||
+        request.reporter ||
+        "Not provided";
+
+    const email =
+        request.reporter_email ||
+        request.email ||
+        "Not provided";
+
+    const staff =
+        request.staff_name ||
+        request.assigned_staff_name ||
+        request.assigned_to_name ||
+        "Not assigned";
+
+    const staffRole =
+        request.staff_role ||
+        request.assigned_staff_role ||
+        "Maintenance Staff";
+
+    const submitted = formatDate(request.created_at);
+
+    const loggedInUser = typeof getCurrentUser === "function"
+        ? getCurrentUser()
+        : null;
+
+    const userRole = String(loggedInUser?.role || "").toLowerCase();
+
+    const canUpdateStatus = ["admin", "staff"].includes(userRole);
+
+    const statusOptions = userRole === "staff"
+        ? [
+            { value: "in_progress", label: "In Progress" },
+            { value: "completed", label: "Completed" }
+        ]
+        : [
+            { value: "pending", label: "Pending" },
+            { value: "approved", label: "Approved" },
+            { value: "in_progress", label: "In Progress" },
+            { value: "completed", label: "Completed" },
+            { value: "rejected", label: "Rejected" }
+        ];
+
+    const optionsHTML = statusOptions.map(option => `
+        <option value="${option.value}"
+            ${String(request.status).toLowerCase() === option.value ? "selected" : ""}>
+            ${option.label}
+        </option>
+    `).join("");
+
+    const statusSection = canUpdateStatus ? `
+        <section class="details-card">
+            <h3>Update Request</h3>
+
+            <div class="form-group">
+                <label for="newStatus">Change Status</label>
+
+                <select class="form-control" id="newStatus">
+                    ${optionsHTML}
+                </select>
+            </div>
+
+            <div class="details-actions">
+                <button class="btn btn-primary" id="updateStatus">
+                    Update Status
+                </button>
+            </div>
+
+            <p id="updateMessage"
+                style="margin-top: 12px; font-size: 13px;">
+            </p>
+        </section>
+    ` : "";
+
+    mainContent.innerHTML = `
+        <div class="request-heading">
+            <div>
+                <h2>${escapeDetailsHTML(request.title || "Maintenance Request")}</h2>
+
+                <p class="request-id">
+                    Request ID: ${escapeDetailsHTML(requestCode)}
+                </p>
+            </div>
+
+            <span class="request-status ${getStatusClass(request.status)}">
+                ${escapeDetailsHTML(status)}
+            </span>
+        </div>
+
+        <div class="details-container">
+
+            <div>
+
+                <section class="details-card">
+                    <h3>Request Information</h3>
+
+                    <div class="info-grid">
+
+                        <div class="info-item">
+                            <small>Building</small>
+                            <strong>${escapeDetailsHTML(building)}</strong>
+                        </div>
+
+                        <div class="info-item">
+                            <small>Location</small>
+                            <strong>${escapeDetailsHTML(request.location || "Not provided")}</strong>
+                        </div>
+
+                        <div class="info-item">
+                            <small>Category</small>
+                            <strong>${escapeDetailsHTML(request.category || "Not provided")}</strong>
+                        </div>
+
+                        <div class="info-item">
+                            <small>Submitted Date</small>
+                            <strong>${escapeDetailsHTML(submitted)}</strong>
+                        </div>
+
+                        <div class="info-item">
+                            <small>Priority</small>
+
+                            <strong>
+                                <span class="request-priority priority-${escapeDetailsHTML(String(request.priority || "medium").toLowerCase())}">
+                                    ${escapeDetailsHTML(priority)}
+                                </span>
+                            </strong>
+                        </div>
+
+                    </div>
+                </section>
+
+
+                <section class="details-card">
+                    <h3>Problem Description</h3>
+
+                    <p class="request-description">
+                        ${escapeDetailsHTML(request.description || "No description provided.")}
+                    </p>
+                </section>
+
+
+                <section class="details-card">
+                    <h3>Progress History</h3>
+
+                    <div class="timeline">
+
+                        <div class="timeline-item">
+                            <span class="timeline-dot"></span>
+
+                            <strong>Request Submitted</strong>
+
+                            <p>The maintenance request was created.</p>
+
+                            <small>${escapeDetailsHTML(submitted)}</small>
+                        </div>
+
+                        <div class="timeline-item">
+                            <span class="timeline-dot"></span>
+
+                            <strong>Current Status</strong>
+
+                            <p>${escapeDetailsHTML(status)}</p>
+
+                            <small>Current status from the database</small>
+                        </div>
+
+                    </div>
+                </section>
+
+            </div>
+
+
+            <div>
+
+                <section class="details-card">
+                    <h3>Reported By</h3>
+
+                    <div class="info-item">
+                        <small>Full Name</small>
+                        <strong>${escapeDetailsHTML(reporter)}</strong>
+                    </div>
+
+                    <div class="info-item" style="margin-top: 15px;">
+                        <small>Email Address</small>
+                        <strong>${escapeDetailsHTML(email)}</strong>
+                    </div>
+                </section>
+
+
+                <section class="details-card">
+                    <h3>Assigned Maintenance Staff</h3>
+
+                    <div class="staff-box">
+                        <div class="staff-avatar">
+                            ${escapeDetailsHTML(getInitials(staff))}
+                        </div>
+
+                        <div class="staff-info">
+                            <strong>${escapeDetailsHTML(staff)}</strong>
+                            <small>${escapeDetailsHTML(staffRole)}</small>
+                        </div>
+                    </div>
+                </section>
+
+                ${statusSection}
+
+            </div>
+
+        </div>
+    `;
+
+    const updateButton = document.getElementById("updateStatus");
+
+    if (updateButton) {
+        updateButton.addEventListener("click", updateRequestStatus);
+    }
+}
+
+
+// =====================================
+// 7. GET STAFF INITIALS
+// =====================================
+
+function getInitials(name) {
+    if (!name || name === "Not assigned") {
+        return "NA";
+    }
+
+    return String(name)
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(part => part.charAt(0).toUpperCase())
+        .join("");
+}
+
+
+// =====================================
+// 8. UPDATE REQUEST STATUS
+// =====================================
+
+async function updateRequestStatus() {
+    if (!currentRequest) return;
+
+    const statusSelect = document.getElementById("newStatus");
+    const updateButton = document.getElementById("updateStatus");
+    const message = document.getElementById("updateMessage");
+
+    if (!statusSelect || !updateButton || !message) return;
+
+    const newStatus = statusSelect.value;
+
+    if (newStatus === String(currentRequest.status).toLowerCase()) {
+        message.textContent = "This request already has that status.";
+        return;
+    }
+
+    updateButton.disabled = true;
+    updateButton.textContent = "Updating...";
+    message.textContent = "";
+
+    try {
+        await requestDetailsApi("/maintenance-requests/status", {
+            method: "PUT",
+            body: JSON.stringify({
+                request_id: currentRequest.id,
+                status: newStatus
+            })
+        });
+
+        // Update the current request using the saved status.
+        currentRequest.status = newStatus;
+
+        // Refresh the displayed information.
+        displayRequest(currentRequest);
+
+        // Display success message after rendering.
+        const successMessage = document.getElementById("updateMessage");
+
+        if (successMessage) {
+            successMessage.textContent =
+                "Request status updated successfully.";
+        }
+
+    } catch (error) {
+        console.error("Status update error:", error);
+
+        message.textContent =
+            error.message || "Unable to update request status.";
+
+        updateButton.disabled = false;
+        updateButton.textContent = "Update Status";
+    }
+}
+
+
+// =====================================
+// 9. START PAGE
+// =====================================
+
+loadRequestDetails();
