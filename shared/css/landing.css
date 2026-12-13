@@ -842,3 +842,61 @@
     outline: 3px solid #F6C66A;
     outline-offset: 4px;
 }
+
+/* ========================================
+   REAL UNIVERSITY CAMPUS PHOTO
+======================================== */
+
+.hero-visual.campus-photo {
+    position: relative;
+    width: 100%;
+    min-height: 390px;
+    overflow: hidden;
+    border-radius: 24px;
+    background: #E8F5F6;
+}
+
+.campus-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 390px;
+    object-fit: cover;
+    object-position: center;
+}
+
+.photo-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top,
+            rgba(10, 40, 45, 0.48),
+            transparent 48%);
+}
+
+.campus-photo .visual-caption {
+    position: absolute;
+    z-index: 2;
+    left: 20px;
+    bottom: 20px;
+}
+
+@media (max-width: 650px) {
+    .hero-visual.campus-photo {
+        min-height: 310px;
+    }
+
+    .campus-photo .campus-image {
+        min-height: 310px;
+    }
+}
+
+@media (max-width: 380px) {
+    .hero-visual.campus-photo {
+        min-height: 270px;
+    }
+
+    .campus-photo .campus-image {
+        min-height: 270px;
+    }
+}
