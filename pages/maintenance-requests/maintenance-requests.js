@@ -1,7 +1,6 @@
 
 /* =========================================
    UFMS - MAINTENANCE REQUESTS
-   Data is loaded from and saved to the PHP API.
 ========================================= */
 
 const REQUEST_API = `${AUTH_CONFIG.apiBaseUrl}/api`;
@@ -11,6 +10,9 @@ let requestBuildings = [];
 let availableStaff = [];
 
 const currentUser = () => getCurrentUser();
+
+const isAdminUser = () =>
+    String(currentUser()?.role || "").toLowerCase() === "admin";
 
 const REQUEST_CATEGORIES = [
     "Plumbing",
@@ -52,16 +54,13 @@ function displayStatus(status) {
         rejected: "Rejected"
     };
 
-    const normalizedStatus = String(status || "").toLowerCase();
-
-    return labels[normalizedStatus] || status || "Unknown";
+    const value = String(status || "").toLowerCase();
+    return labels[value] || status || "Unknown";
 }
 
 function displayPriority(priority) {
     const value = String(priority || "");
-
-    return value.charAt(0).toUpperCase() +
-        value.slice(1).toLowerCase();
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
 
 function formatRequestDate(value) {
@@ -91,21 +90,104 @@ function showRequestMessage(message) {
     }, 3500);
 }
 
-/*
- * Returns only status transitions allowed by the backend.
- *
- * Admin:
- * pending -> rejected
- * approved -> in_progress or rejected
- * in_progress -> completed or rejected
- *
- * Staff:
- * approved -> in_progress
- * in_progress -> completed
- */
+function refreshRequestIcons() {
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
+}
+
+/* =========================================
+   API HELPER
+========================================= */
+
+async function requestApi(endpoint, options = {}) {
+    const response = await fetch(`${REQUEST_API}${endpoint}`, {
+        ...options,
+        credentials: "include",
+        headers: {
+            ...(options.headers || {}),
+            "Content-Type": "application/json"
+        }
+    });
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok || result.success === false) {
+        throw new Error(
+            result.message || `Request failed (${response.status}).`
+        );
+    }
+
+    return result;
+}
+
+/* =========================================
+   LOAD DATA
+========================================= */
+
+async function loadMaintenanceRequests() {
+    const result = await requestApi("/maintenance-requests");
+
+    maintenanceRequests = result.data?.requests || [];
+
+    renderRequestStatistics();
+    renderRequestTable();
+}
+
+async function loadRequestBuildings() {
+    if (!isAdminUser()) return;
+
+    const result = await requestApi("/buildings");
+
+    requestBuildings = result.data?.buildings || [];
+
+    const buildingSelect = document.getElementById("requestBuilding");
+
+    if (!buildingSelect) return;
+
+    const operationalBuildings = requestBuildings.filter(building =>
+        String(building.status || "").toLowerCase() === "operational"
+    );
+
+    if (!operationalBuildings.length) {
+        buildingSelect.innerHTML =
+            '<option value="">No operational buildings available</option>';
+        return;
+    }
+
+    buildingSelect.innerHTML = `
+        <option value="">Select Building</option>
+        ${operationalBuildings.map(building => `
+            <option value="${Number(building.id)}">
+                ${escapeRequestText(building.name)}
+            </option>
+        `).join("")}
+    `;
+}
+
+async function loadAvailableStaff() {
+    const result = await requestApi("/maintenance-staff");
+
+    const staff = result.data?.staff || [];
+
+    availableStaff = staff.filter(member =>
+        String(member.availability || "").toLowerCase() === "available" &&
+        String(member.account_status || "").toLowerCase() === "active"
+    );
+}
+
+/* =========================================
+   STATUS PERMISSIONS
+========================================= */
 
 function getAvailableStatusOptions(request) {
-    const role = currentUser()?.role;
+    const role = String(currentUser()?.role || "").toLowerCase();
     const status = String(request.status || "").toLowerCase();
 
     const adminTransitions = {
@@ -142,93 +224,23 @@ function getAvailableStatusOptions(request) {
     return [];
 }
 
-/* =========================================
-   API HELPER
-========================================= */
-
-async function requestApi(endpoint, options = {}) {
-    const response = await fetch(`${REQUEST_API}${endpoint}`, {
-        ...options,
-        credentials: "include",
-        headers: {
-            ...(options.headers || {}),
-            "Content-Type": "application/json"
-        }
-    });
-
-    let result;
-
-    try {
-        result = await response.json();
-    } catch {
-        throw new Error(
-            "The server returned an invalid response. Please try again."
-        );
-    }
-
-    if (!response.ok || result.success === false) {
-        throw new Error(
-            result.message ||
-            `Request failed with status ${response.status}.`
-        );
-    }
-
-    return result;
+function getStatusClass(status) {
+    return ({
+        pending: "status-pending",
+        approved: "status-progress",
+        in_progress: "status-progress",
+        completed: "status-completed",
+        rejected: "status-rejected"
+    })[String(status || "").toLowerCase()] || "status-pending";
 }
 
-/* =========================================
-   LOAD DATA FROM NEON THROUGH PHP
-========================================= */
-
-async function loadMaintenanceRequests() {
-    const result = await requestApi("/maintenance-requests");
-
-    maintenanceRequests = result.data?.requests || [];
-
-    renderRequestStatistics();
-    renderRequestTable();
-}
-
-async function loadRequestBuildings() {
-    const result = await requestApi("/buildings");
-
-    requestBuildings = result.data?.buildings || [];
-
-    const buildingSelect = document.getElementById("requestBuilding");
-
-    if (!buildingSelect) return;
-
-    const operationalBuildings = requestBuildings.filter(building =>
-        String(building.status || "").toLowerCase() === "operational"
-    );
-
-    if (!operationalBuildings.length) {
-        buildingSelect.innerHTML = `
-            <option value="">No operational buildings available</option>
-        `;
-        return;
-    }
-
-    buildingSelect.innerHTML = `
-        <option value="">Select Building</option>
-
-        ${operationalBuildings.map(building => `
-            <option value="${Number(building.id)}">
-                ${escapeRequestText(building.name)}
-            </option>
-        `).join("")}
-    `;
-}
-
-async function loadAvailableStaff() {
-    const result = await requestApi("/maintenance-staff");
-
-    const staff = result.data?.staff || [];
-
-    availableStaff = staff.filter(member =>
-        String(member.availability || "").toLowerCase() === "available" &&
-        String(member.account_status || "").toLowerCase() === "active"
-    );
+function getPriorityClass(priority) {
+    return ({
+        low: "priority-low",
+        medium: "priority-medium",
+        high: "priority-high",
+        urgent: "priority-urgent"
+    })[String(priority || "").toLowerCase()] || "priority-medium";
 }
 
 /* =========================================
@@ -243,6 +255,8 @@ function renderMaintenanceRequestsPage() {
         return;
     }
 
+    const admin = isAdminUser();
+
     pageContent.innerHTML = `
         <div class="requests-page">
 
@@ -252,10 +266,14 @@ function renderMaintenanceRequestsPage() {
                     <p>Monitor and manage university facility maintenance requests.</p>
                 </div>
 
-                <button class="request-add-button" id="addRequestButton">
-                    <i data-lucide="plus"></i>
-                    New Request
-                </button>
+                ${admin ? `
+                    <button type="button"
+                        class="request-add-button"
+                        id="addRequestButton">
+                        <i data-lucide="plus"></i>
+                        New Request
+                    </button>
+                ` : ""}
             </div>
 
             <div class="request-stats" id="requestStatistics"></div>
@@ -269,7 +287,8 @@ function renderMaintenanceRequestsPage() {
                 <div class="requests-toolbar">
                     <div class="request-search">
                         <i data-lucide="search"></i>
-                        <input type="search" id="requestSearch"
+                        <input type="search"
+                            id="requestSearch"
                             placeholder="Search by ID, problem or building...">
                     </div>
 
@@ -292,13 +311,11 @@ function renderMaintenanceRequestsPage() {
 
                     <select class="request-filter" id="categoryFilter">
                         <option value="All">All Categories</option>
-                        <option value="Plumbing">Plumbing</option>
-                        <option value="Electrical">Electrical</option>
-                        <option value="Furniture">Furniture</option>
-                        <option value="Building Repair">Building Repair</option>
-                        <option value="IT Equipment">IT Equipment</option>
-                        <option value="Cleaning">Cleaning</option>
-                        <option value="Other">Other</option>
+                        ${REQUEST_CATEGORIES.map(category => `
+                            <option value="${escapeRequestText(category)}">
+                                ${escapeRequestText(category)}
+                            </option>
+                        `).join("")}
                     </select>
                 </div>
 
@@ -322,87 +339,98 @@ function renderMaintenanceRequestsPage() {
             </div>
         </div>
 
-        <div class="request-modal" id="requestModal">
-            <div class="request-modal-box">
-                <div class="request-modal-header">
-                    <h3>New Maintenance Request</h3>
-                    <button type="button" class="request-close"
-                        id="closeRequestModal" aria-label="Close">&times;</button>
+        ${admin ? `
+            <div class="request-modal" id="requestModal">
+                <div class="request-modal-box">
+                    <div class="request-modal-header">
+                        <h3>New Maintenance Request</h3>
+                        <button type="button"
+                            class="request-close"
+                            id="closeRequestModal"
+                            aria-label="Close">&times;</button>
+                    </div>
+
+                    <form class="request-form" id="requestForm">
+                        <div class="request-form-grid">
+
+                            <div class="request-form-group full-width">
+                                <label for="requestProblem">Problem Title *</label>
+                                <input type="text"
+                                    id="requestProblem"
+                                    maxlength="180"
+                                    required
+                                    placeholder="Example: Broken classroom lights">
+                            </div>
+
+                            <div class="request-form-group">
+                                <label for="requestBuilding">Building *</label>
+                                <select id="requestBuilding" required>
+                                    <option value="">Loading buildings...</option>
+                                </select>
+                            </div>
+
+                            <div class="request-form-group">
+                                <label for="requestRoom">Room / Location *</label>
+                                <input type="text"
+                                    id="requestRoom"
+                                    maxlength="150"
+                                    required
+                                    placeholder="Example: Room 204">
+                            </div>
+
+                            <div class="request-form-group">
+                                <label for="requestCategory">Category *</label>
+                                <select id="requestCategory" required>
+                                    <option value="">Select Category</option>
+                                    ${REQUEST_CATEGORIES.map(category => `
+                                        <option value="${escapeRequestText(category)}">
+                                            ${escapeRequestText(category)}
+                                        </option>
+                                    `).join("")}
+                                </select>
+                            </div>
+
+                            <div class="request-form-group">
+                                <label for="requestPriority">Priority *</label>
+                                <select id="requestPriority" required>
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                    <option value="urgent">Urgent</option>
+                                </select>
+                            </div>
+
+                            <div class="request-form-group full-width">
+                                <label for="requestDescription">Problem Description *</label>
+                                <textarea id="requestDescription"
+                                    maxlength="5000"
+                                    required
+                                    placeholder="Explain the problem in detail..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="request-form-footer">
+                            <button type="button"
+                                class="request-cancel-button"
+                                id="cancelRequestButton">Cancel</button>
+
+                            <button type="submit"
+                                class="request-save-button"
+                                id="submitRequestButton">Submit Request</button>
+                        </div>
+                    </form>
                 </div>
-
-                <form class="request-form" id="requestForm">
-                    <div class="request-form-grid">
-
-                        <div class="request-form-group full-width">
-                            <label for="requestProblem">Problem Title *</label>
-                            <input type="text" id="requestProblem"
-                                maxlength="180" required
-                                placeholder="Example: Broken classroom lights">
-                        </div>
-
-                        <div class="request-form-group">
-                            <label for="requestBuilding">Building *</label>
-                            <select id="requestBuilding" required>
-                                <option value="">Loading buildings...</option>
-                            </select>
-                        </div>
-
-                        <div class="request-form-group">
-                            <label for="requestRoom">Room / Location *</label>
-                            <input type="text" id="requestRoom"
-                                maxlength="150" required
-                                placeholder="Example: Room 204">
-                        </div>
-
-                        <div class="request-form-group">
-                            <label for="requestCategory">Category *</label>
-                            <select id="requestCategory" required>
-                                <option value="">Select Category</option>
-                                <option>Plumbing</option>
-                                <option>Electrical</option>
-                                <option>Furniture</option>
-                                <option>Building Repair</option>
-                                <option>IT Equipment</option>
-                                <option>Cleaning</option>
-                                <option>Other</option>
-                            </select>
-                        </div>
-
-                        <div class="request-form-group">
-                            <label for="requestPriority">Priority *</label>
-                            <select id="requestPriority" required>
-                                <option value="low">Low</option>
-                                <option value="medium" selected>Medium</option>
-                                <option value="high">High</option>
-                                <option value="urgent">Urgent</option>
-                            </select>
-                        </div>
-
-                        <div class="request-form-group full-width">
-                            <label for="requestDescription">Problem Description *</label>
-                            <textarea id="requestDescription"
-                                maxlength="5000" required
-                                placeholder="Explain the problem in detail..."></textarea>
-                        </div>
-                    </div>
-
-                    <div class="request-form-footer">
-                        <button type="button" class="request-cancel-button"
-                            id="cancelRequestButton">Cancel</button>
-
-                        <button type="submit" class="request-save-button"
-                            id="submitRequestButton">Submit Request</button>
-                    </div>
-                </form>
             </div>
-        </div>
+        ` : ""}
 
         <div class="request-modal" id="detailsModal">
             <div class="request-modal-box">
                 <div class="request-modal-header">
                     <h3>Request Details</h3>
-                    <button type="button" class="request-close"
-                        id="closeDetailsModal" aria-label="Close">&times;</button>
+                    <button type="button"
+                        class="request-close"
+                        id="closeDetailsModal"
+                        aria-label="Close">&times;</button>
                 </div>
 
                 <div class="request-details" id="requestDetailsContent"></div>
@@ -417,14 +445,8 @@ function renderMaintenanceRequestsPage() {
 }
 
 /* =========================================
-   ICONS AND STATISTICS
+   STATISTICS
 ========================================= */
-
-function refreshRequestIcons() {
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-}
 
 function renderRequestStatistics() {
     const statistics = document.getElementById("requestStatistics");
@@ -434,15 +456,17 @@ function renderRequestStatistics() {
     const total = maintenanceRequests.length;
 
     const pending = maintenanceRequests.filter(request =>
-        request.status === "pending"
+        String(request.status).toLowerCase() === "pending"
     ).length;
 
     const progress = maintenanceRequests.filter(request =>
-        ["approved", "in_progress"].includes(request.status)
+        ["approved", "in_progress"].includes(
+            String(request.status).toLowerCase()
+        )
     ).length;
 
     const completed = maintenanceRequests.filter(request =>
-        request.status === "completed"
+        String(request.status).toLowerCase() === "completed"
     ).length;
 
     statistics.innerHTML = `
@@ -490,27 +514,8 @@ function renderRequestStatistics() {
     refreshRequestIcons();
 }
 
-function getStatusClass(status) {
-    return ({
-        pending: "status-pending",
-        approved: "status-progress",
-        in_progress: "status-progress",
-        completed: "status-completed",
-        rejected: "status-rejected"
-    })[String(status || "").toLowerCase()] || "status-pending";
-}
-
-function getPriorityClass(priority) {
-    return ({
-        low: "priority-low",
-        medium: "priority-medium",
-        high: "priority-high",
-        urgent: "priority-urgent"
-    })[String(priority || "").toLowerCase()] || "priority-medium";
-}
-
 /* =========================================
-   RENDER TABLE
+   RENDER REQUEST TABLE
 ========================================= */
 
 function renderRequestTable() {
@@ -518,16 +523,17 @@ function renderRequestTable() {
 
     if (!tableBody) return;
 
-    const searchInput = document.getElementById("requestSearch");
-    const statusInput = document.getElementById("statusFilter");
-    const priorityInput = document.getElementById("priorityFilter");
-    const categoryInput = document.getElementById("categoryFilter");
+    const searchText =
+        document.getElementById("requestSearch")?.value.trim().toLowerCase() || "";
 
-    const searchText = searchInput?.value.trim().toLowerCase() || "";
+    const selectedStatus =
+        document.getElementById("statusFilter")?.value || "All";
 
-    const selectedStatus = statusInput?.value || "All";
-    const selectedPriority = priorityInput?.value || "All";
-    const selectedCategory = categoryInput?.value || "All";
+    const selectedPriority =
+        document.getElementById("priorityFilter")?.value || "All";
+
+    const selectedCategory =
+        document.getElementById("categoryFilter")?.value || "All";
 
     const filteredRequests = maintenanceRequests.filter(request => {
         const requestCode = request.request_code || request.id;
@@ -568,12 +574,15 @@ function renderRequestTable() {
         return;
     }
 
-    const role = currentUser()?.role;
+    const role = String(currentUser()?.role || "").toLowerCase();
 
     tableBody.innerHTML = filteredRequests.map(request => {
         const requestCode = request.request_code || `REQ-${request.id}`;
 
-        const canManage = role === "admin";
+        const canAssign = role === "admin" &&
+            String(request.status).toLowerCase() === "pending" &&
+            !request.assigned_to;
+
         const canUpdate = getAvailableStatusOptions(request).length > 0;
 
         return `
@@ -588,14 +597,12 @@ function renderRequestTable() {
                     <div class="request-problem">
                         ${escapeRequestText(request.title)}
                     </div>
-
                     <div class="request-location">
                         ${escapeRequestText(request.location)}
                     </div>
                 </td>
 
                 <td>${escapeRequestText(request.building_name || "-")}</td>
-
                 <td>${escapeRequestText(request.category)}</td>
 
                 <td>
@@ -614,8 +621,8 @@ function renderRequestTable() {
 
                 <td>
                     <div class="request-actions">
-
-                        <button type="button" class="request-action-button"
+                        <button type="button"
+                            class="request-action-button"
                             data-action="view"
                             data-id="${Number(request.id)}"
                             title="View details">
@@ -623,7 +630,8 @@ function renderRequestTable() {
                         </button>
 
                         ${canUpdate ? `
-                            <button type="button" class="request-action-button"
+                            <button type="button"
+                                class="request-action-button"
                                 data-action="update"
                                 data-id="${Number(request.id)}"
                                 title="Update status">
@@ -631,17 +639,15 @@ function renderRequestTable() {
                             </button>
                         ` : ""}
 
-                        ${canManage &&
-                request.status === "pending" &&
-                !request.assigned_to ? `
-                            <button type="button" class="request-action-button"
+                        ${canAssign ? `
+                            <button type="button"
+                                class="request-action-button"
                                 data-action="assign"
                                 data-id="${Number(request.id)}"
                                 title="Assign staff">
                                 <i data-lucide="user-round"></i>
                             </button>
                         ` : ""}
-
                     </div>
                 </td>
             </tr>
@@ -656,6 +662,11 @@ function renderRequestTable() {
 ========================================= */
 
 function openRequestModal() {
+    if (!isAdminUser()) {
+        showRequestMessage("Only administrators can create requests here.");
+        return;
+    }
+
     const form = document.getElementById("requestForm");
     const modal = document.getElementById("requestModal");
 
@@ -678,10 +689,7 @@ function closeDetailsModal() {
 ========================================= */
 
 function validateNewRequest(data) {
-    if (
-        !Number.isSafeInteger(data.building_id) ||
-        data.building_id <= 0
-    ) {
+    if (!Number.isSafeInteger(data.building_id) || data.building_id <= 0) {
         return "Please select a valid building.";
     }
 
@@ -721,11 +729,16 @@ function validateNewRequest(data) {
 }
 
 /* =========================================
-   CREATE REQUEST IN NEON
+   CREATE REQUEST
 ========================================= */
 
 async function saveNewRequest(event) {
     event.preventDefault();
+
+    if (!isAdminUser()) {
+        showRequestMessage("Only administrators can create requests here.");
+        return;
+    }
 
     const submitButton = document.getElementById("submitRequestButton");
 
@@ -749,7 +762,6 @@ async function saveNewRequest(event) {
         return;
     }
 
-    // Prevent submitting the same request multiple times.
     submitButton.disabled = true;
     submitButton.textContent = "Submitting...";
 
@@ -760,14 +772,11 @@ async function saveNewRequest(event) {
         });
 
         closeRequestModal();
-
-        document.getElementById("requestForm").reset();
+        document.getElementById("requestForm")?.reset();
 
         await loadMaintenanceRequests();
 
-        showRequestMessage(
-            "Maintenance request saved successfully."
-        );
+        showRequestMessage("Maintenance request saved successfully.");
 
     } catch (error) {
         console.error("Saving maintenance request failed:", error);
@@ -807,24 +816,27 @@ function viewRequestDetails(requestId) {
         ["Description", request.description]
     ];
 
-    document.getElementById("requestDetailsContent").innerHTML =
-        details.map(([label, value]) => `
-            <div class="request-detail-row">
-                <div class="request-detail-label">
-                    ${escapeRequestText(label)}
-                </div>
+    const detailsContent = document.getElementById("requestDetailsContent");
+    const detailsModal = document.getElementById("detailsModal");
 
-                <div class="request-detail-value">
-                    ${escapeRequestText(value || "-")}
-                </div>
+    if (!detailsContent || !detailsModal) return;
+
+    detailsContent.innerHTML = details.map(([label, value]) => `
+        <div class="request-detail-row">
+            <div class="request-detail-label">
+                ${escapeRequestText(label)}
             </div>
-        `).join("");
+            <div class="request-detail-value">
+                ${escapeRequestText(value || "-")}
+            </div>
+        </div>
+    `).join("");
 
-    document.getElementById("detailsModal").classList.add("show");
+    detailsModal.classList.add("show");
 }
 
 /* =========================================
-   UPDATE REQUEST STATUS THROUGH PHP
+   UPDATE REQUEST STATUS
 ========================================= */
 
 async function updateRequestStatus(requestId) {
@@ -837,15 +849,13 @@ async function updateRequestStatus(requestId) {
     const options = getAvailableStatusOptions(request);
 
     if (!options.length) {
-        showRequestMessage(
-            "There are no available status changes for this request."
-        );
+        showRequestMessage("There are no available status changes.");
         return;
     }
 
     const choice = prompt(
         `Current status: ${displayStatus(request.status)}\n\n` +
-        `Enter one of these statuses:\n` +
+        "Enter one of these statuses:\n" +
         options.map(item => item[1]).join(", ")
     );
 
@@ -856,9 +866,7 @@ async function updateRequestStatus(requestId) {
     );
 
     if (!selected) {
-        showRequestMessage(
-            "Please choose one of the available status changes."
-        );
+        showRequestMessage("Please choose one of the available status changes.");
         return;
     }
 
@@ -873,9 +881,7 @@ async function updateRequestStatus(requestId) {
 
         await loadMaintenanceRequests();
 
-        showRequestMessage(
-            "Request status updated successfully."
-        );
+        showRequestMessage("Request status updated successfully.");
 
     } catch (error) {
         console.error("Updating request status failed:", error);
@@ -884,10 +890,15 @@ async function updateRequestStatus(requestId) {
 }
 
 /* =========================================
-   ASSIGN REAL STAFF MEMBER
+   ASSIGN MAINTENANCE STAFF
 ========================================= */
 
 async function assignMaintenanceStaff(requestId) {
+    if (!isAdminUser()) {
+        showRequestMessage("Only administrators can assign staff.");
+        return;
+    }
+
     const request = maintenanceRequests.find(item =>
         Number(item.id) === Number(requestId)
     );
@@ -898,9 +909,7 @@ async function assignMaintenanceStaff(requestId) {
         await loadAvailableStaff();
 
         if (!availableStaff.length) {
-            showRequestMessage(
-                "There are no available maintenance staff."
-            );
+            showRequestMessage("There are no available maintenance staff.");
             return;
         }
 
@@ -909,8 +918,7 @@ async function assignMaintenanceStaff(requestId) {
         );
 
         const selectedStaff = prompt(
-            "Enter the staff ID to assign:\n\n" +
-            staffOptions.join("\n")
+            "Enter the staff ID to assign:\n\n" + staffOptions.join("\n")
         );
 
         if (selectedStaff === null) return;
@@ -922,9 +930,7 @@ async function assignMaintenanceStaff(requestId) {
         );
 
         if (!staffMember) {
-            showRequestMessage(
-                "Please enter a valid staff ID from the list."
-            );
+            showRequestMessage("Please enter a valid staff ID from the list.");
             return;
         }
 
@@ -938,9 +944,7 @@ async function assignMaintenanceStaff(requestId) {
 
         await loadMaintenanceRequests();
 
-        showRequestMessage(
-            `Request assigned to ${staffMember.full_name}.`
-        );
+        showRequestMessage(`Request assigned to ${staffMember.full_name}.`);
 
     } catch (error) {
         console.error("Assigning maintenance staff failed:", error);
@@ -949,7 +953,7 @@ async function assignMaintenanceStaff(requestId) {
 }
 
 /* =========================================
-   EVENTS
+   EVENT LISTENERS
 ========================================= */
 
 function setupRequestEvents() {
@@ -995,13 +999,9 @@ function setupRequestEvents() {
 
             if (action === "view") {
                 viewRequestDetails(requestId);
-            }
-
-            if (action === "update") {
+            } else if (action === "update") {
                 updateRequestStatus(requestId);
-            }
-
-            if (action === "assign") {
+            } else if (action === "assign") {
                 assignMaintenanceStaff(requestId);
             }
         });
@@ -1029,38 +1029,29 @@ function setupRequestEvents() {
 async function initializeMaintenanceRequestsPage() {
     renderMaintenanceRequestsPage();
 
-    try {
-        const results = await Promise.allSettled([
-            loadMaintenanceRequests(),
-            loadRequestBuildings()
-        ]);
+    const tasks = [
+        loadMaintenanceRequests()
+    ];
 
-        const failedRequests = results.filter(
-            result => result.status === "rejected"
-        );
+    if (isAdminUser()) {
+        tasks.push(loadRequestBuildings());
+    }
 
-        if (failedRequests.length) {
-            failedRequests.forEach(result => {
-                console.error(
-                    "Maintenance page loading error:",
-                    result.reason
-                );
-            });
+    const results = await Promise.allSettled(tasks);
+
+    results.forEach(result => {
+        if (result.status === "rejected") {
+            console.error(
+                "Maintenance page loading error:",
+                result.reason
+            );
 
             showRequestMessage(
-                failedRequests[0].reason?.message ||
+                result.reason?.message ||
                 "Some maintenance page data could not be loaded."
             );
         }
-
-    } catch (error) {
-        console.error(
-            "Maintenance requests initialization error:",
-            error
-        );
-
-        showRequestMessage(error.message);
-    }
+    });
 }
 
 initializeMaintenanceRequestsPage();
