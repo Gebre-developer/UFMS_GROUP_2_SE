@@ -12,6 +12,23 @@ let availableStaff = [];
 
 const currentUser = () => getCurrentUser();
 
+const REQUEST_CATEGORIES = [
+    "Plumbing",
+    "Electrical",
+    "Furniture",
+    "Building Repair",
+    "IT Equipment",
+    "Cleaning",
+    "Other"
+];
+
+const REQUEST_PRIORITIES = [
+    "low",
+    "medium",
+    "high",
+    "urgent"
+];
+
 /* =========================================
    HELPER FUNCTIONS
 ========================================= */
@@ -74,6 +91,57 @@ function showRequestMessage(message) {
     }, 3500);
 }
 
+/*
+ * Returns only status transitions allowed by the backend.
+ *
+ * Admin:
+ * pending -> rejected
+ * approved -> in_progress or rejected
+ * in_progress -> completed or rejected
+ *
+ * Staff:
+ * approved -> in_progress
+ * in_progress -> completed
+ */
+
+function getAvailableStatusOptions(request) {
+    const role = currentUser()?.role;
+    const status = String(request.status || "").toLowerCase();
+
+    const adminTransitions = {
+        pending: [
+            ["rejected", "Rejected"]
+        ],
+        approved: [
+            ["in_progress", "In Progress"],
+            ["rejected", "Rejected"]
+        ],
+        in_progress: [
+            ["completed", "Completed"],
+            ["rejected", "Rejected"]
+        ]
+    };
+
+    const staffTransitions = {
+        approved: [
+            ["in_progress", "In Progress"]
+        ],
+        in_progress: [
+            ["completed", "Completed"]
+        ]
+    };
+
+    if (role === "admin") {
+        return adminTransitions[status] || [];
+    }
+
+    if (role === "staff") {
+        return staffTransitions[status] || [];
+    }
+
+    return [];
+}
+
 /* =========================================
    API HELPER
 ========================================= */
@@ -100,7 +168,8 @@ async function requestApi(endpoint, options = {}) {
 
     if (!response.ok || result.success === false) {
         throw new Error(
-            result.message || `Request failed with status ${response.status}.`
+            result.message ||
+            `Request failed with status ${response.status}.`
         );
     }
 
@@ -129,7 +198,6 @@ async function loadRequestBuildings() {
 
     if (!buildingSelect) return;
 
-    // The database uses "operational" for available buildings.
     const operationalBuildings = requestBuildings.filter(building =>
         String(building.status || "").toLowerCase() === "operational"
     );
@@ -174,10 +242,6 @@ function renderMaintenanceRequestsPage() {
         console.error("#page-content was not found.");
         return;
     }
-
-    const role = currentUser()?.role;
-    const canManage = role === "admin";
-    const canUpdateStatus = role === "admin" || role === "staff";
 
     pageContent.innerHTML = `
         <div class="requests-page">
@@ -510,7 +574,7 @@ function renderRequestTable() {
         const requestCode = request.request_code || `REQ-${request.id}`;
 
         const canManage = role === "admin";
-        const canUpdate = role === "admin" || role === "staff";
+        const canUpdate = getAvailableStatusOptions(request).length > 0;
 
         return `
             <tr>
@@ -610,6 +674,53 @@ function closeDetailsModal() {
 }
 
 /* =========================================
+   VALIDATE NEW REQUEST
+========================================= */
+
+function validateNewRequest(data) {
+    if (
+        !Number.isSafeInteger(data.building_id) ||
+        data.building_id <= 0
+    ) {
+        return "Please select a valid building.";
+    }
+
+    if (!data.location) {
+        return "Please enter the room or location.";
+    }
+
+    if (data.location.length > 150) {
+        return "Room or location cannot exceed 150 characters.";
+    }
+
+    if (!REQUEST_CATEGORIES.includes(data.category)) {
+        return "Please select a valid maintenance category.";
+    }
+
+    if (!REQUEST_PRIORITIES.includes(data.priority)) {
+        return "Please select a valid priority.";
+    }
+
+    if (!data.title) {
+        return "Please enter a problem title.";
+    }
+
+    if (data.title.length > 180) {
+        return "Problem title cannot exceed 180 characters.";
+    }
+
+    if (!data.description) {
+        return "Please describe the problem.";
+    }
+
+    if (data.description.length > 5000) {
+        return "Description cannot exceed 5000 characters.";
+    }
+
+    return null;
+}
+
+/* =========================================
    CREATE REQUEST IN NEON
 ========================================= */
 
@@ -631,17 +742,14 @@ async function saveNewRequest(event) {
         description: document.getElementById("requestDescription").value.trim()
     };
 
-    if (
-        !requestData.building_id ||
-        !requestData.location ||
-        !requestData.category ||
-        !requestData.title ||
-        !requestData.description
-    ) {
-        showRequestMessage("Please complete all required fields.");
+    const validationError = validateNewRequest(requestData);
+
+    if (validationError) {
+        showRequestMessage(validationError);
         return;
     }
 
+    // Prevent submitting the same request multiple times.
     submitButton.disabled = true;
     submitButton.textContent = "Submitting...";
 
@@ -657,7 +765,9 @@ async function saveNewRequest(event) {
 
         await loadMaintenanceRequests();
 
-        showRequestMessage("Maintenance request saved successfully.");
+        showRequestMessage(
+            "Maintenance request saved successfully."
+        );
 
     } catch (error) {
         console.error("Saving maintenance request failed:", error);
@@ -724,20 +834,14 @@ async function updateRequestStatus(requestId) {
 
     if (!request) return;
 
-    const role = currentUser()?.role;
+    const options = getAvailableStatusOptions(request);
 
-    const options = role === "admin"
-        ? [
-            ["pending", "Pending"],
-            ["approved", "Approved"],
-            ["in_progress", "In Progress"],
-            ["completed", "Completed"],
-            ["rejected", "Rejected"]
-        ]
-        : [
-            ["in_progress", "In Progress"],
-            ["completed", "Completed"]
-        ];
+    if (!options.length) {
+        showRequestMessage(
+            "There are no available status changes for this request."
+        );
+        return;
+    }
 
     const choice = prompt(
         `Current status: ${displayStatus(request.status)}\n\n` +
@@ -752,7 +856,9 @@ async function updateRequestStatus(requestId) {
     );
 
     if (!selected) {
-        showRequestMessage("That status is not available.");
+        showRequestMessage(
+            "Please choose one of the available status changes."
+        );
         return;
     }
 
@@ -767,7 +873,9 @@ async function updateRequestStatus(requestId) {
 
         await loadMaintenanceRequests();
 
-        showRequestMessage("Request status updated successfully.");
+        showRequestMessage(
+            "Request status updated successfully."
+        );
 
     } catch (error) {
         console.error("Updating request status failed:", error);
@@ -790,7 +898,9 @@ async function assignMaintenanceStaff(requestId) {
         await loadAvailableStaff();
 
         if (!availableStaff.length) {
-            showRequestMessage("There are no available maintenance staff.");
+            showRequestMessage(
+                "There are no available maintenance staff."
+            );
             return;
         }
 
@@ -812,7 +922,9 @@ async function assignMaintenanceStaff(requestId) {
         );
 
         if (!staffMember) {
-            showRequestMessage("Please enter a valid staff ID from the list.");
+            showRequestMessage(
+                "Please enter a valid staff ID from the list."
+            );
             return;
         }
 
@@ -942,7 +1054,11 @@ async function initializeMaintenanceRequestsPage() {
         }
 
     } catch (error) {
-        console.error("Maintenance requests initialization error:", error);
+        console.error(
+            "Maintenance requests initialization error:",
+            error
+        );
+
         showRequestMessage(error.message);
     }
 }

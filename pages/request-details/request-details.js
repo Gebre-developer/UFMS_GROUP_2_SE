@@ -80,6 +80,10 @@ function getStatusClass(status) {
         return "status-completed";
     }
 
+    if (value === "rejected") {
+        return "status-rejected";
+    }
+
     if (value === "in_progress" || value === "approved") {
         return "status-progress";
     }
@@ -123,7 +127,54 @@ function escapeDetailsHTML(value) {
 
 
 // =====================================
-// 4. LOAD REQUEST DETAILS
+// 4. VALID STATUS TRANSITIONS
+// =====================================
+
+function getAvailableStatusOptions(request) {
+    const loggedInUser = typeof getCurrentUser === "function"
+        ? getCurrentUser()
+        : null;
+
+    const role = String(loggedInUser?.role || "").toLowerCase();
+    const status = String(request.status || "").toLowerCase();
+
+    const adminTransitions = {
+        pending: [
+            { value: "rejected", label: "Rejected" }
+        ],
+        approved: [
+            { value: "in_progress", label: "In Progress" },
+            { value: "rejected", label: "Rejected" }
+        ],
+        in_progress: [
+            { value: "completed", label: "Completed" },
+            { value: "rejected", label: "Rejected" }
+        ]
+    };
+
+    const staffTransitions = {
+        approved: [
+            { value: "in_progress", label: "In Progress" }
+        ],
+        in_progress: [
+            { value: "completed", label: "Completed" }
+        ]
+    };
+
+    if (role === "admin") {
+        return adminTransitions[status] || [];
+    }
+
+    if (role === "staff") {
+        return staffTransitions[status] || [];
+    }
+
+    return [];
+}
+
+
+// =====================================
+// 5. LOAD REQUEST DETAILS
 // =====================================
 
 async function loadRequestDetails() {
@@ -177,7 +228,7 @@ async function loadRequestDetails() {
 
 
 // =====================================
-// 5. DISPLAY ERROR
+// 6. DISPLAY ERROR
 // =====================================
 
 function showRequestError(message) {
@@ -195,7 +246,7 @@ function showRequestError(message) {
 
 
 // =====================================
-// 6. DISPLAY REQUEST INFORMATION
+// 7. DISPLAY REQUEST INFORMATION
 // =====================================
 
 function displayRequest(request) {
@@ -244,22 +295,10 @@ function displayRequest(request) {
 
     const canUpdateStatus = ["admin", "staff"].includes(userRole);
 
-    const statusOptions = userRole === "staff"
-        ? [
-            { value: "in_progress", label: "In Progress" },
-            { value: "completed", label: "Completed" }
-        ]
-        : [
-            { value: "pending", label: "Pending" },
-            { value: "approved", label: "Approved" },
-            { value: "in_progress", label: "In Progress" },
-            { value: "completed", label: "Completed" },
-            { value: "rejected", label: "Rejected" }
-        ];
+    const statusOptions = getAvailableStatusOptions(request);
 
     const optionsHTML = statusOptions.map(option => `
-        <option value="${option.value}"
-            ${String(request.status).toLowerCase() === option.value ? "selected" : ""}>
+        <option value="${option.value}">
             ${option.label}
         </option>
     `).join("");
@@ -268,19 +307,26 @@ function displayRequest(request) {
         <section class="details-card">
             <h3>Update Request</h3>
 
-            <div class="form-group">
-                <label for="newStatus">Change Status</label>
+            ${statusOptions.length ? `
+                <div class="form-group">
+                    <label for="newStatus">Change Status</label>
 
-                <select class="form-control" id="newStatus">
-                    ${optionsHTML}
-                </select>
-            </div>
+                    <select class="form-control" id="newStatus">
+                        <option value="">Select New Status</option>
+                        ${optionsHTML}
+                    </select>
+                </div>
 
-            <div class="details-actions">
-                <button class="btn btn-primary" id="updateStatus">
-                    Update Status
-                </button>
-            </div>
+                <div class="details-actions">
+                    <button class="btn btn-primary" id="updateStatus">
+                        Update Status
+                    </button>
+                </div>
+            ` : `
+                <p>
+                    No further status changes are available for this request.
+                </p>
+            `}
 
             <p id="updateMessage"
                 style="margin-top: 12px; font-size: 13px;">
@@ -434,7 +480,7 @@ function displayRequest(request) {
 
 
 // =====================================
-// 7. GET STAFF INITIALS
+// 8. GET STAFF INITIALS
 // =====================================
 
 function getInitials(name) {
@@ -452,7 +498,7 @@ function getInitials(name) {
 
 
 // =====================================
-// 8. UPDATE REQUEST STATUS
+// 9. UPDATE REQUEST STATUS
 // =====================================
 
 async function updateRequestStatus() {
@@ -466,8 +512,19 @@ async function updateRequestStatus() {
 
     const newStatus = statusSelect.value;
 
-    if (newStatus === String(currentRequest.status).toLowerCase()) {
-        message.textContent = "This request already has that status.";
+    if (!newStatus) {
+        message.textContent = "Please select a new status.";
+        return;
+    }
+
+    const allowedOptions = getAvailableStatusOptions(currentRequest);
+
+    const isAllowed = allowedOptions.some(option =>
+        option.value === newStatus
+    );
+
+    if (!isAllowed) {
+        message.textContent = "This status change is not allowed.";
         return;
     }
 
@@ -479,18 +536,14 @@ async function updateRequestStatus() {
         await requestDetailsApi("/maintenance-requests/status", {
             method: "PUT",
             body: JSON.stringify({
-                request_id: currentRequest.id,
+                request_id: Number(currentRequest.id),
                 status: newStatus
             })
         });
 
-        // Update the current request using the saved status.
-        currentRequest.status = newStatus;
+        // Fetch the latest saved record from the backend.
+        await loadRequestDetails();
 
-        // Refresh the displayed information.
-        displayRequest(currentRequest);
-
-        // Display success message after rendering.
         const successMessage = document.getElementById("updateMessage");
 
         if (successMessage) {
@@ -501,8 +554,12 @@ async function updateRequestStatus() {
     } catch (error) {
         console.error("Status update error:", error);
 
-        message.textContent =
-            error.message || "Unable to update request status.";
+        const errorMessage = document.getElementById("updateMessage");
+
+        if (errorMessage) {
+            errorMessage.textContent =
+                error.message || "Unable to update request status.";
+        }
 
         updateButton.disabled = false;
         updateButton.textContent = "Update Status";
@@ -511,7 +568,7 @@ async function updateRequestStatus() {
 
 
 // =====================================
-// 9. START PAGE
+// 10. START PAGE
 // =====================================
 
 loadRequestDetails();

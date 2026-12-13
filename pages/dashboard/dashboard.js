@@ -1,10 +1,10 @@
+
 /* ==========================================
    UFMS DASHBOARD
    Loads real data from the PHP backend
 ========================================== */
 
-const DASHBOARD_API_URL =
-    "https://ufms-pl4j.onrender.com/api/dashboard";
+const DASHBOARD_API_URL = "https://ufms-pl4j.onrender.com/api/dashboard";
 
 const dashboardContent = document.querySelector("#page-content");
 
@@ -17,15 +17,15 @@ let maintenanceRequests = [];
 ========================================== */
 
 function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => {
-        const characters = {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        };
+    const characters = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    };
 
+    return String(value ?? "").replace(/[&<>"']/g, character => {
         return characters[character];
     });
 }
@@ -79,8 +79,7 @@ function normalizeStatus(status) {
     return String(status ?? "Pending")
         .trim()
         .toLowerCase()
-        .replaceAll("_", " ")
-        .replaceAll("-", " ")
+        .replace(/[_-]/g, " ")
         .replace(/\s+/g, " ")
         .replace(/\b\w/g, letter => letter.toUpperCase());
 }
@@ -88,7 +87,7 @@ function normalizeStatus(status) {
 function getStatusClass(status) {
     return normalizeStatus(status)
         .toLowerCase()
-        .replaceAll(" ", "-");
+        .replace(/ /g, "-");
 }
 
 
@@ -173,10 +172,7 @@ function renderDashboard() {
 
             <section class="welcome-panel">
                 <div class="welcome-content">
-
-                    <h2 id="dashboardWelcome">
-                        Welcome back!
-                    </h2>
+                    <h2 id="dashboardWelcome">Welcome back!</h2>
 
                     <p>
                         Here is an overview of university facilities,
@@ -189,7 +185,6 @@ function renderDashboard() {
                         <i data-lucide="plus-circle"></i>
                         Report a Problem
                     </a>
-
                 </div>
             </section>
 
@@ -221,7 +216,6 @@ function renderDashboard() {
                         </div>
                     </div>
 
-
                     <div class="stat-card">
                         <div>
                             <div class="stat-label">Total Staff</div>
@@ -235,7 +229,6 @@ function renderDashboard() {
                             <i data-lucide="users"></i>
                         </div>
                     </div>
-
 
                     <div class="stat-card">
                         <div>
@@ -251,7 +244,6 @@ function renderDashboard() {
                         </div>
                     </div>
 
-
                     <div class="stat-card">
                         <div>
                             <div class="stat-label">Pending Requests</div>
@@ -265,7 +257,6 @@ function renderDashboard() {
                             <i data-lucide="clock"></i>
                         </div>
                     </div>
-
 
                     <div class="stat-card">
                         <div>
@@ -372,6 +363,7 @@ function renderDashboard() {
                         <h3>Maintenance Records</h3>
 
                         <div class="table-filters">
+
                             <input
                                 type="search"
                                 class="table-search"
@@ -386,12 +378,13 @@ function renderDashboard() {
 
                                 <option value="All">All Statuses</option>
                                 <option value="Pending">Pending</option>
-                                <option value="Assigned">Assigned</option>
+                                <option value="Approved">Approved</option>
                                 <option value="In Progress">In Progress</option>
                                 <option value="Completed">Completed</option>
                                 <option value="Rejected">Rejected</option>
 
                             </select>
+
                         </div>
                     </div>
 
@@ -468,7 +461,6 @@ function renderDashboard() {
         </div>
     `;
 
-
     const currentUser = typeof getCurrentUser === "function"
         ? getCurrentUser()
         : null;
@@ -480,13 +472,16 @@ function renderDashboard() {
             `Welcome back, ${currentUser.full_name || currentUser.name || "User"}!`;
     }
 
-    document.querySelector("#currentDate").textContent =
-        new Date().toLocaleDateString("en-US", {
+    const currentDate = document.querySelector("#currentDate");
+
+    if (currentDate) {
+        currentDate.textContent = new Date().toLocaleDateString("en-US", {
             weekday: "long",
             year: "numeric",
             month: "long",
             day: "numeric"
         });
+    }
 
     renderDashboardStatistics();
     renderActivityChart();
@@ -495,7 +490,7 @@ function renderDashboard() {
     setupDashboardEvents();
 
     if (window.lucide) {
-        lucide.createIcons();
+        window.lucide.createIcons();
     }
 }
 
@@ -543,6 +538,9 @@ function getChartValues() {
 
 function renderActivityChart() {
     const chart = document.querySelector("#activityChart");
+
+    if (!chart) return;
+
     const values = getChartValues();
     const maximum = Math.max(...values.map(item => item.value), 1);
 
@@ -570,7 +568,13 @@ function renderStatusChart() {
     const values = getChartValues();
     const total = values.reduce((sum, item) => sum + item.value, 0);
 
-    document.querySelector("#chartTotal").textContent = total;
+    const chartTotal = document.querySelector("#chartTotal");
+    const statusDonut = document.querySelector("#statusDonut");
+    const statusLegend = document.querySelector("#statusLegend");
+
+    if (!chartTotal || !statusDonut || !statusLegend) return;
+
+    chartTotal.textContent = total;
 
     let currentPercentage = 0;
 
@@ -585,22 +589,20 @@ function renderStatusChart() {
         return `${item.color} ${start}% ${currentPercentage}%`;
     });
 
-    document.querySelector("#statusDonut").style.background =
-        total > 0
-            ? `conic-gradient(${segments.join(", ")})`
-            : "#e2e8f0";
+    statusDonut.style.background = total > 0
+        ? `conic-gradient(${segments.join(", ")})`
+        : "#e2e8f0";
 
-    document.querySelector("#statusLegend").innerHTML =
-        values.map(item => `
-            <div class="status-legend-item">
-                <span class="status-name">
-                    <span class="legend-dot"
-                          style="background:${item.color}"></span>
-                    ${escapeHTML(item.name)}
-                </span>
-                <strong>${item.value}</strong>
-            </div>
-        `).join("");
+    statusLegend.innerHTML = values.map(item => `
+        <div class="status-legend-item">
+            <span class="status-name">
+                <span class="legend-dot"
+                      style="background:${item.color}"></span>
+                ${escapeHTML(item.name)}
+            </span>
+            <strong>${item.value}</strong>
+        </div>
+    `).join("");
 }
 
 
@@ -610,11 +612,13 @@ function renderStatusChart() {
 
 function renderRequestsTable() {
     const tableBody = document.querySelector("#requestsTableBody");
+    const searchElement = document.querySelector("#requestSearch");
+    const statusElement = document.querySelector("#statusFilter");
 
-    const searchInput = document.querySelector("#requestSearch")
-        .value.trim().toLowerCase();
+    if (!tableBody || !searchElement || !statusElement) return;
 
-    const selectedStatus = document.querySelector("#statusFilter").value;
+    const searchInput = searchElement.value.trim().toLowerCase();
+    const selectedStatus = statusElement.value;
 
     const filteredRequests = maintenanceRequests.filter(request => {
         const searchValues = [
@@ -628,8 +632,7 @@ function renderRequestsTable() {
             String(value).toLowerCase().includes(searchInput)
         );
 
-        const matchesStatus =
-            selectedStatus === "All" ||
+        const matchesStatus = selectedStatus === "All" ||
             normalizeStatus(request.status) === selectedStatus;
 
         return matchesSearch && matchesStatus;
@@ -701,10 +704,10 @@ function renderRequestsTable() {
 
 function setupDashboardEvents() {
     document.querySelector("#requestSearch")
-        .addEventListener("input", renderRequestsTable);
+        ?.addEventListener("input", renderRequestsTable);
 
     document.querySelector("#statusFilter")
-        .addEventListener("change", renderRequestsTable);
+        ?.addEventListener("change", renderRequestsTable);
 }
 
 
