@@ -1,4 +1,9 @@
-/* Main buttons */
+/* ==========================================
+   UFMS - SHARED COMPONENT STYLES
+========================================== */
+
+/* Buttons */
+
 .btn {
     display: inline-flex;
     align-items: center;
@@ -10,6 +15,7 @@
     font-size: 14px;
     font-weight: 600;
     transition: 0.2s;
+    cursor: pointer;
 }
 
 .btn-primary {
@@ -27,6 +33,7 @@
 }
 
 /* Reusable cards */
+
 .card {
     background-color: var(--white-color);
     border: 1px solid var(--border-color);
@@ -35,7 +42,8 @@
     box-shadow: var(--card-shadow);
 }
 
-/* Form elements */
+/* Shared form elements */
+
 .form-group {
     margin-bottom: 18px;
 }
@@ -50,6 +58,7 @@
 
 .form-control {
     width: 100%;
+    min-width: 0;
     padding: 11px 13px;
     border: 1px solid var(--border-color);
     border-radius: var(--radius-small);
@@ -62,6 +71,7 @@
 }
 
 /* Status labels */
+
 .status {
     display: inline-block;
     padding: 4px 10px;
@@ -85,18 +95,50 @@
     color: #1e40af;
 }
 
-/* Main page layout */
-.main-content {
-    margin-left: var(--sidebar-width);
-    padding: calc(var(--header-height) + 25px) 28px 20px;
+/* ==========================================
+   SHARED AUTHENTICATED PAGE LAYOUT
+========================================== */
+
+/*
+   The sidebar is fixed on the left.
+   The main area starts after the sidebar.
+*/
+
+.main-area {
+    width: calc(100% - var(--sidebar-width));
+    min-width: 0;
     min-height: 100vh;
+    margin-left: var(--sidebar-width);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
 }
+
+/* Main page content */
+
+.main-content {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    margin: 0;
+    padding: calc(var(--header-height) + 25px) 28px 25px;
+    box-sizing: border-box;
+}
+
+/* Page headings */
 
 .page-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 15px;
     margin-bottom: 25px;
+}
+
+.page-heading h1 {
+    font-size: 26px;
+    margin-bottom: 5px;
 }
 
 .page-heading h2 {
@@ -107,43 +149,18 @@
     font-size: 13px;
 }
 
-@media (max-width: 768px) {
-    .main-content {
-        margin-left: 0;
-        padding: calc(var(--header-height) + 20px) 15px 20px;
-    }
-}
-
-/* ==========================================
-   UFMS - SHARED PAGE LAYOUT FIXES
-========================================== */
-
-/* Dashboard content area */
-.main-area {
-    width: 100%;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-.main-area .main-content {
-    flex: 1;
-    width: auto;
-}
-
-/* Dashboard page title */
-.page-heading h1 {
-    font-size: 26px;
-    margin-bottom: 5px;
-}
+/* Shared footer */
 
 .main-footer {
-    margin-left: var(--sidebar-width);
-    padding: 18px 25px;
+    width: 100%;
+    margin: 0;
+    margin-top: auto;
+    padding: 18px 20px;
     text-align: center;
     border-top: 1px solid var(--border-color);
     font-size: 12px;
     color: var(--muted-color);
+    box-sizing: border-box;
 }
 
 /* ==========================================
@@ -151,8 +168,8 @@
 ========================================== */
 
 .auth-main {
-    min-height: 100vh;
     width: 100%;
+    min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -198,12 +215,12 @@
     color: var(--muted-color);
 }
 
-/* The login and register pages already have their own headings. */
 .auth-page-heading {
     display: none;
 }
 
-/* Override dashboard main-content styles inside authentication pages. */
+/* Authentication content must not inherit dashboard spacing */
+
 .auth-main .main-content {
     width: 100%;
     min-height: auto;
@@ -218,13 +235,29 @@
     color: var(--muted-color);
 }
 
+/* ==========================================
+   RESPONSIVE SHARED LAYOUT
+========================================== */
+
 @media (max-width: 768px) {
-    .main-content {
+    .main-area {
+        width: 100%;
         margin-left: 0;
     }
 
+    .main-content {
+        width: 100%;
+        padding: calc(var(--header-height) + 20px) 15px 20px;
+    }
+
     .main-footer {
-        margin-left: 0;
+        width: 100%;
+        padding: 16px 12px;
+    }
+
+    .page-heading {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
     .auth-main {
