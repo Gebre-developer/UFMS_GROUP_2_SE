@@ -1,5 +1,12 @@
 /* =====================================
-   MAIN REQUEST DETAILS LAYOUT
+   UFMS - REQUEST DETAILS PAGE
+   Complete Page Styling
+   Supports Completion Photographs
+===================================== */
+
+
+/* =====================================
+   1. MAIN REQUEST DETAILS LAYOUT
 ===================================== */
 
 .details-container {
@@ -26,7 +33,7 @@
 
 
 /* =====================================
-   REQUEST HEADING
+   2. REQUEST HEADING
 ===================================== */
 
 .request-heading {
@@ -50,7 +57,7 @@
 
 
 /* =====================================
-   STATUS LABELS
+   3. STATUS LABELS
 ===================================== */
 
 .request-status,
@@ -99,7 +106,7 @@
 
 
 /* =====================================
-   REQUEST INFORMATION GRID
+   4. REQUEST INFORMATION GRID
 ===================================== */
 
 .info-grid {
@@ -127,7 +134,7 @@
 
 
 /* =====================================
-   PROBLEM DESCRIPTION
+   5. PROBLEM DESCRIPTION
 ===================================== */
 
 .request-description {
@@ -135,11 +142,60 @@
     line-height: 1.7;
     font-size: 14px;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 
 
 /* =====================================
-   REPORTER INFORMATION
+   6. ATTACHED MAINTENANCE PHOTOGRAPH
+===================================== */
+
+.request-image-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.request-image-container a {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-medium);
+}
+
+.request-photo {
+    display: block;
+    width: 100%;
+    max-height: 450px;
+    object-fit: contain;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+    background: var(--white-color);
+    cursor: zoom-in;
+    transition: transform 0.2s ease;
+}
+
+.request-image-container a:hover .request-photo {
+    transform: scale(1.02);
+}
+
+.request-image-container small {
+    color: var(--muted-color);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.no-request-image {
+    color: var(--muted-color);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-top: 12px;
+}
+
+
+/* =====================================
+   7. REPORTER INFORMATION
 ===================================== */
 
 .reporter-email {
@@ -148,7 +204,7 @@
 
 
 /* =====================================
-   ASSIGNED STAFF INFORMATION
+   8. ASSIGNED STAFF INFORMATION
 ===================================== */
 
 .staff-box {
@@ -170,10 +226,15 @@
     font-weight: 700;
 }
 
+.staff-info {
+    min-width: 0;
+}
+
 .staff-info strong {
     display: block;
     color: var(--heading-color);
     font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
 .staff-info small {
@@ -183,7 +244,7 @@
 
 
 /* =====================================
-   PROGRESS HISTORY TIMELINE
+   9. PROGRESS HISTORY TIMELINE
 ===================================== */
 
 .timeline {
@@ -233,6 +294,11 @@
     margin-top: 5px;
 }
 
+.history-description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 .history-empty {
     color: var(--muted-color);
     font-size: 13px;
@@ -241,12 +307,13 @@
 
 .history-actor {
     color: var(--text-color) !important;
-    font-weight: 500;
+    font-weight: 600;
+    margin-top: 7px;
 }
 
 
 /* =====================================
-   STATUS UPDATE ACTIONS
+   10. STATUS UPDATE ACTIONS
 ===================================== */
 
 .details-actions {
@@ -274,6 +341,11 @@
     opacity: 0.6;
 }
 
+
+/* =====================================
+   11. FORM STYLING
+===================================== */
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -294,6 +366,7 @@
     background: var(--white-color);
     color: var(--text-color);
     outline: none;
+    font-family: inherit;
 }
 
 .form-control:focus,
@@ -301,17 +374,9 @@
     border-color: var(--primary-color);
 }
 
-.update-message {
-    margin-top: 12px;
-    color: var(--text-color);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-
 
 /* =====================================
-   PROGRESS UPDATE AND COMPLETION FORMS
+   12. PROGRESS UPDATE AND COMPLETION
 ===================================== */
 
 #progressUpdateForm,
@@ -360,25 +425,120 @@
 
 
 /* =====================================
-   PROGRESS HISTORY DESCRIPTION
+   13. COMPLETION PHOTOGRAPH UPLOAD
 ===================================== */
 
-.history-description {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+.completion-upload-group {
+    margin-top: 5px;
 }
 
-.timeline-item .history-actor {
-    margin-top: 7px;
-    font-weight: 600;
+.completion-upload-group input[type="file"] {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-small);
+    background: var(--white-color);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s ease,
+        background 0.2s ease;
+}
+
+.completion-upload-group input[type="file"]:hover {
+    border-color: var(--primary-color);
+    background: rgba(8, 127, 140, 0.03);
+}
+
+.completion-upload-group input[type="file"]:focus {
+    outline: 2px solid rgba(8, 127, 140, 0.15);
+    outline-offset: 2px;
+}
+
+.completion-upload-group small {
+    display: block;
+    color: var(--muted-color);
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 3px;
 }
 
 
 /* =====================================
-   FORM FEEDBACK
+   14. SELECTED PHOTOGRAPH PREVIEW
+===================================== */
+
+.completion-image-preview {
+    margin-top: 10px;
+    color: var(--text-color);
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.completion-image-preview p {
+    margin-bottom: 8px;
+}
+
+.completion-image-preview ul {
+    padding-left: 20px;
+    margin: 0;
+}
+
+.completion-image-preview li {
+    margin-bottom: 5px;
+    color: var(--text-color);
+    overflow-wrap: anywhere;
+}
+
+
+/* =====================================
+   15. COMPLETION PHOTOGRAPH GALLERY
+===================================== */
+
+.completion-photo-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.completion-photo-gallery a {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-medium);
+    background: var(--white-color);
+}
+
+.completion-photo-gallery .request-photo {
+    display: block;
+    width: 100%;
+    height: 180px;
+    max-height: none;
+    object-fit: cover;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-medium);
+    cursor: zoom-in;
+    transition: transform 0.25s ease;
+}
+
+.completion-photo-gallery a:hover .request-photo {
+    transform: scale(1.04);
+}
+
+
+/* =====================================
+   16. FORM FEEDBACK
 ===================================== */
 
 .update-message {
+    margin-top: 12px;
+    color: var(--text-color);
+    font-size: 13px;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
@@ -388,16 +548,20 @@
 
 
 /* =====================================
-   RESPONSIVE DESIGN
+   17. RESPONSIVE DESIGN
 ===================================== */
 
 @media (max-width: 900px) {
+
     .details-container {
         grid-template-columns: 1fr;
     }
+
 }
 
+
 @media (max-width: 550px) {
+
     .info-grid {
         grid-template-columns: 1fr;
     }
@@ -417,4 +581,30 @@
     .timeline-item {
         padding-left: 18px;
     }
+
+    .request-photo {
+        max-height: 300px;
+    }
+
+    .details-actions {
+        flex-direction: column;
+    }
+
+    .details-actions button,
+    .details-actions select {
+        width: 100%;
+    }
+
+    .completion-photo-gallery {
+        grid-template-columns: 1fr;
+    }
+
+    .completion-photo-gallery .request-photo {
+        height: 200px;
+    }
+
+    .completion-upload-group input[type="file"] {
+        font-size: 12px;
+    }
+
 }

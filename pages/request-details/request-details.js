@@ -3,9 +3,9 @@
 ========================================
 UFMS - REQUEST DETAILS PAGE
 Connected to PHP API and Neon Database
+Supports completion photograph uploads
 ========================================
 */
-
 
 // =====================================
 // 1. API CONFIGURATION
@@ -15,6 +15,16 @@ const REQUEST_DETAILS_API = `${AUTH_CONFIG.apiBaseUrl}/api`;
 
 let currentRequest = null;
 let currentHistory = [];
+let currentAttachments = [];
+
+const MAX_COMPLETION_IMAGES = 5;
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+];
 
 
 // =====================================
@@ -25,6 +35,19 @@ async function requestDetailsApi(endpoint, options = {}) {
 
     let response;
 
+    const isFormData = options.body instanceof FormData;
+
+    const headers = {
+        "Accept": "application/json",
+        ...(options.headers || {})
+    };
+
+    // Do not set Content-Type for FormData.
+    // The browser automatically adds the multipart boundary.
+    if (options.body && !isFormData) {
+        headers["Content-Type"] = "application/json";
+    }
+
     try {
 
         response = await fetch(
@@ -32,14 +55,7 @@ async function requestDetailsApi(endpoint, options = {}) {
             {
                 credentials: "include",
                 ...options,
-
-                headers: {
-                    "Accept": "application/json",
-                    ...(options.body
-                        ? { "Content-Type": "application/json" }
-                        : {}),
-                    ...(options.headers || {})
-                }
+                headers
             }
         );
 
@@ -51,7 +67,6 @@ async function requestDetailsApi(endpoint, options = {}) {
             "Cannot connect to the UFMS server. Please try again."
         );
     }
-
 
     let result;
 
@@ -71,7 +86,6 @@ async function requestDetailsApi(endpoint, options = {}) {
             "The server returned an invalid response."
         );
     }
-
 
     if (!response.ok || result.success === false) {
 
@@ -273,7 +287,6 @@ function getAvailableStatusOptions(request) {
         request.status || ""
     ).toLowerCase();
 
-
     const adminTransitions = {
 
         pending: [
@@ -302,7 +315,6 @@ function getAvailableStatusOptions(request) {
         ]
     };
 
-
     const staffTransitions = {
 
         approved: [
@@ -312,7 +324,6 @@ function getAvailableStatusOptions(request) {
             }
         ]
     };
-
 
     if (role === "admin") {
         return adminTransitions[status] || [];
@@ -372,7 +383,6 @@ async function loadRequestDetails() {
         return;
     }
 
-
     const requestId = getRequestIdFromUrl();
 
     if (!requestId) {
@@ -384,20 +394,17 @@ async function loadRequestDetails() {
         return;
     }
 
-
     mainContent.innerHTML = `
         <div class="details-card">
             <p>Loading maintenance request details...</p>
         </div>
     `;
 
-
     try {
 
         const result = await requestDetailsApi(
             `/maintenance-requests/details?id=${encodeURIComponent(requestId)}`
         );
-
 
         currentRequest = result.data?.request || null;
 
@@ -407,6 +414,11 @@ async function loadRequestDetails() {
             ? result.data.history
             : [];
 
+        currentAttachments = Array.isArray(
+            result.data?.attachments
+        )
+            ? result.data.attachments
+            : [];
 
         if (!currentRequest) {
 
@@ -416,7 +428,6 @@ async function loadRequestDetails() {
 
             return;
         }
-
 
         displayRequest(currentRequest);
 
@@ -446,7 +457,6 @@ function showRequestError(message) {
     );
 
     if (!mainContent) return;
-
 
     mainContent.innerHTML = `
         <section class="details-card">
@@ -480,16 +490,13 @@ function renderProgressHistory(history) {
         `;
     }
 
-
     return history.map(event => {
 
         const eventType = String(
             event.event_type || ""
         ).toLowerCase();
 
-
         let title = "Request Updated";
-
 
         if (eventType === "submitted") {
 
@@ -512,10 +519,8 @@ function renderProgressHistory(history) {
             title = "Final Completion Report";
         }
 
-
         const description = event.description ||
             "No additional information provided.";
-
 
         const actor =
             event.actor_name ||
@@ -523,11 +528,9 @@ function renderProgressHistory(history) {
             event.full_name ||
             "System";
 
-
         const actorRole = event.actor_role
             ? ` (${event.actor_role})`
             : "";
-
 
         return `
             <div class="timeline-item">
@@ -570,7 +573,6 @@ function renderProgressForm(request) {
         request.status || ""
     ).toLowerCase();
 
-
     if (
         getUserRole() !== "staff" ||
         !isAssignedStaff(request) ||
@@ -578,7 +580,6 @@ function renderProgressForm(request) {
     ) {
         return "";
     }
-
 
     return `
         <section class="details-card">
@@ -608,7 +609,6 @@ function renderProgressForm(request) {
 
                 </div>
 
-
                 <div class="details-actions">
 
                     <button
@@ -620,7 +620,6 @@ function renderProgressForm(request) {
                     </button>
 
                 </div>
-
 
                 <p
                     id="progressMessage"
@@ -645,7 +644,6 @@ function renderCompletionForm(request) {
         request.status || ""
     ).toLowerCase();
 
-
     if (
         getUserRole() !== "staff" ||
         !isAssignedStaff(request) ||
@@ -653,7 +651,6 @@ function renderCompletionForm(request) {
     ) {
         return "";
     }
-
 
     return `
         <section class="details-card">
@@ -683,6 +680,37 @@ function renderCompletionForm(request) {
 
                 </div>
 
+                <div class="form-group completion-upload-group">
+
+                    <label for="completionImages">
+                        Completion Photographs
+                    </label>
+
+                    <input
+                        type="file"
+                        id="completionImages"
+                        class="form-control"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                    >
+
+                    <small>
+                        Upload up to 5 JPG, PNG, or WebP images.
+                        Each image must be 2 MB or smaller.
+                    </small>
+
+                    <p
+                        id="completionImageMessage"
+                        class="update-message"
+                        aria-live="polite"
+                    ></p>
+
+                    <div
+                        id="completionImagePreview"
+                        class="completion-image-preview"
+                    ></div>
+
+                </div>
 
                 <div class="details-actions">
 
@@ -695,7 +723,6 @@ function renderCompletionForm(request) {
                     </button>
 
                 </div>
-
 
                 <p
                     id="completionMessage"
@@ -723,7 +750,6 @@ function getInitials(name) {
         return "NA";
     }
 
-
     return String(name)
         .trim()
         .split(/\s+/)
@@ -736,7 +762,106 @@ function getInitials(name) {
 
 
 // =====================================
-// 15. DISPLAY REQUEST INFORMATION
+// 15. VALIDATE IMAGE URL
+// =====================================
+
+function isValidImageUrl(imageUrl) {
+
+    if (!imageUrl || typeof imageUrl !== "string") {
+        return false;
+    }
+
+    try {
+
+        const url = new URL(imageUrl);
+
+        return (
+            url.protocol === "https:" &&
+            url.hostname === "res.cloudinary.com" &&
+            /^\/[^/]+\/image\/upload\//.test(url.pathname)
+        );
+
+    } catch (error) {
+
+        return false;
+    }
+}
+
+
+// =====================================
+// 16. RENDER COMPLETION PHOTOGRAPHS
+// =====================================
+
+function renderCompletionPhotos(attachments) {
+
+    const completionPhotos = attachments.filter(
+        attachment =>
+            attachment.attachment_type === "completion" &&
+            isValidImageUrl(attachment.image_url)
+    );
+
+    if (completionPhotos.length === 0) {
+
+        return `
+            <section class="details-card">
+
+                <h3>Completion Photographs</h3>
+
+                <p class="no-request-image">
+                    No completion photographs have been uploaded.
+                </p>
+
+            </section>
+        `;
+    }
+
+    const photosHTML = completionPhotos.map(
+        (attachment, index) => {
+
+            const imageUrl = escapeDetailsHTML(
+                attachment.image_url
+            );
+
+            return `
+                <a
+                    href="${imageUrl}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open completion photograph ${index + 1}"
+                >
+
+                    <img
+                        src="${imageUrl}"
+                        alt="Maintenance completion photograph ${index + 1}"
+                        class="request-photo"
+                        loading="lazy"
+                    >
+
+                </a>
+            `;
+        }
+    ).join("");
+
+    return `
+        <section class="details-card">
+
+            <h3>Completion Photographs</h3>
+
+            <p>
+                Photographs uploaded by maintenance staff after completing the work.
+            </p>
+
+            <div class="completion-photo-gallery">
+                ${photosHTML}
+            </div>
+
+        </section>
+    `;
+}
+
+
+// =====================================
+// 17. DISPLAY REQUEST INFORMATION
 // =====================================
 
 function displayRequest(request) {
@@ -747,21 +872,17 @@ function displayRequest(request) {
 
     if (!mainContent) return;
 
-
     const requestCode =
         request.request_code || request.id;
-
 
     const status = formatStatus(request.status);
 
     const priority = formatPriority(request.priority);
 
-
     const building =
         request.building_name ||
         request.building ||
         "Not provided";
-
 
     const reporter =
         request.reporter_name ||
@@ -769,12 +890,10 @@ function displayRequest(request) {
         request.reporter ||
         "Not provided";
 
-
     const email =
         request.reporter_email ||
         request.email ||
         "Not provided";
-
 
     const staff =
         request.staff_name ||
@@ -782,17 +901,74 @@ function displayRequest(request) {
         request.assigned_to_name ||
         "Not assigned";
 
-
     const staffRole =
         request.staff_role ||
         request.assigned_staff_role ||
         "Maintenance Staff";
 
-
     const submitted = formatDate(
         request.created_at
     );
 
+    // Original problem photograph.
+    const imageUrl = request.image_url;
+
+    const imageSection = isValidImageUrl(imageUrl)
+
+        ? `
+
+            <section class="details-card">
+
+                <h3>Attached Photograph</h3>
+
+                <p>
+                    Photograph submitted with this maintenance request.
+                </p>
+
+                <div class="request-image-container">
+
+                    <a
+                        href="${escapeDetailsHTML(imageUrl)}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Open attached photograph in a new tab"
+                    >
+
+                        <img
+                            src="${escapeDetailsHTML(imageUrl)}"
+                            alt="Photograph attached to maintenance request ${escapeDetailsHTML(requestCode)}"
+                            class="request-photo"
+                            loading="lazy"
+                        >
+
+                    </a>
+
+                    <small>
+                        Click the photograph to view it in full size.
+                    </small>
+
+                </div>
+
+            </section>
+
+        `
+
+        : `
+
+            <section class="details-card">
+
+                <h3>Attached Photograph</h3>
+
+                <p class="no-request-image">
+                    No photograph was attached to this maintenance request.
+                </p>
+
+            </section>
+
+        `;
+
+    const completionPhotosSection =
+        renderCompletionPhotos(currentAttachments);
 
     const userRole = getUserRole();
 
@@ -801,27 +977,19 @@ function displayRequest(request) {
         "staff"
     ].includes(userRole);
 
-
     const statusOptions = getAvailableStatusOptions(
         request
     );
 
-
     const optionsHTML = statusOptions.map(option => `
 
         <option value="${escapeDetailsHTML(option.value)}">
-
             ${escapeDetailsHTML(option.label)}
-
         </option>
 
     `).join("");
 
-
-    // =====================================
-    // STATUS UPDATE SECTION
-    // =====================================
-
+    // Status update section.
     const statusSection = canUpdateStatus ? `
 
         <section class="details-card">
@@ -851,7 +1019,6 @@ function displayRequest(request) {
 
                 </div>
 
-
                 <div class="details-actions">
 
                     <button
@@ -872,7 +1039,6 @@ function displayRequest(request) {
 
             `}
 
-
             <p
                 id="updateMessage"
                 class="update-message"
@@ -883,20 +1049,12 @@ function displayRequest(request) {
 
     ` : "";
 
-
-    // =====================================
-    // STAFF FORMS
-    // =====================================
-
+    // Staff forms.
     const progressForm = renderProgressForm(request);
 
     const completionForm = renderCompletionForm(request);
 
-
-    // =====================================
-    // MAIN PAGE CONTENT
-    // =====================================
-
+    // Main page content.
     mainContent.innerHTML = `
 
         <div class="request-heading">
@@ -910,29 +1068,21 @@ function displayRequest(request) {
                 </h2>
 
                 <p class="request-id">
-
                     Request ID:
                     ${escapeDetailsHTML(requestCode)}
-
                 </p>
 
             </div>
 
-
             <span class="request-status ${getStatusClass(request.status)}">
-
                 ${escapeDetailsHTML(status)}
-
             </span>
 
         </div>
 
-
         <div class="details-container">
 
             <div>
-
-                <!-- REQUEST INFORMATION -->
 
                 <section class="details-card">
 
@@ -950,7 +1100,6 @@ function displayRequest(request) {
 
                         </div>
 
-
                         <div class="info-item">
 
                             <small>Location</small>
@@ -962,7 +1111,6 @@ function displayRequest(request) {
                             </strong>
 
                         </div>
-
 
                         <div class="info-item">
 
@@ -976,7 +1124,6 @@ function displayRequest(request) {
 
                         </div>
 
-
                         <div class="info-item">
 
                             <small>Submitted Date</small>
@@ -986,7 +1133,6 @@ function displayRequest(request) {
                             </strong>
 
                         </div>
-
 
                         <div class="info-item">
 
@@ -999,9 +1145,7 @@ function displayRequest(request) {
             request.priority || "medium"
         ).toLowerCase()
     )}">
-
                                     ${escapeDetailsHTML(priority)}
-
                                 </span>
 
                             </strong>
@@ -1012,45 +1156,36 @@ function displayRequest(request) {
 
                 </section>
 
-
-                <!-- PROBLEM DESCRIPTION -->
-
                 <section class="details-card">
 
                     <h3>Problem Description</h3>
 
                     <p class="request-description">
-
                         ${escapeDetailsHTML(
         request.description ||
         "No description provided."
     )}
-
                     </p>
 
                 </section>
 
+                ${imageSection}
 
-                <!-- PROGRESS HISTORY -->
+                ${completionPhotosSection}
 
                 <section class="details-card">
 
                     <h3>Progress History</h3>
 
                     <div class="timeline">
-
                         ${renderProgressHistory(currentHistory)}
-
                     </div>
 
                 </section>
 
             </div>
 
-
             <div>
-
-                <!-- REPORTER INFORMATION -->
 
                 <section class="details-card">
 
@@ -1066,7 +1201,6 @@ function displayRequest(request) {
 
                     </div>
 
-
                     <div class="info-item reporter-email">
 
                         <small>Email Address</small>
@@ -1079,9 +1213,6 @@ function displayRequest(request) {
 
                 </section>
 
-
-                <!-- ASSIGNED STAFF -->
-
                 <section class="details-card">
 
                     <h3>Assigned Maintenance Staff</h3>
@@ -1089,13 +1220,8 @@ function displayRequest(request) {
                     <div class="staff-box">
 
                         <div class="staff-avatar">
-
-                            ${escapeDetailsHTML(
-        getInitials(staff)
-    )}
-
+                            ${escapeDetailsHTML(getInitials(staff))}
                         </div>
-
 
                         <div class="staff-info">
 
@@ -1113,7 +1239,6 @@ function displayRequest(request) {
 
                 </section>
 
-
                 ${statusSection}
 
                 ${progressForm}
@@ -1126,11 +1251,7 @@ function displayRequest(request) {
 
     `;
 
-
-    // =====================================
-    // CONNECT BUTTONS AND FORMS
-    // =====================================
-
+    // Connect buttons and forms.
     const updateButton = document.getElementById(
         "updateStatus"
     );
@@ -1142,7 +1263,6 @@ function displayRequest(request) {
             updateRequestStatus
         );
     }
-
 
     const progressFormElement = document.getElementById(
         "progressUpdateForm"
@@ -1156,7 +1276,6 @@ function displayRequest(request) {
         );
     }
 
-
     const completionFormElement = document.getElementById(
         "completionReportForm"
     );
@@ -1168,17 +1287,108 @@ function displayRequest(request) {
             submitCompletionReport
         );
     }
+
+    // Connect completion image selection.
+    const completionImagesInput = document.getElementById(
+        "completionImages"
+    );
+
+    if (completionImagesInput) {
+
+        completionImagesInput.addEventListener(
+            "change",
+            validateCompletionImages
+        );
+    }
 }
 
 
 // =====================================
-// 16. UPDATE REQUEST STATUS
+// 18. VALIDATE COMPLETION IMAGE FILES
+// =====================================
+
+function validateCompletionImages() {
+
+    const imageInput = document.getElementById(
+        "completionImages"
+    );
+
+    const message = document.getElementById(
+        "completionImageMessage"
+    );
+
+    const preview = document.getElementById(
+        "completionImagePreview"
+    );
+
+    if (!imageInput || !message || !preview) {
+        return false;
+    }
+
+    const files = Array.from(imageInput.files);
+
+    message.textContent = "";
+    preview.innerHTML = "";
+
+    if (files.length > MAX_COMPLETION_IMAGES) {
+
+        message.textContent =
+            `You can upload a maximum of ${MAX_COMPLETION_IMAGES} photographs.`;
+
+        imageInput.value = "";
+
+        return false;
+    }
+
+    for (const file of files) {
+
+        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+
+            message.textContent =
+                "Only JPG, PNG, and WebP images are allowed.";
+
+            imageInput.value = "";
+
+            return false;
+        }
+
+        if (file.size > MAX_IMAGE_SIZE) {
+
+            message.textContent =
+                `${file.name} exceeds the 2 MB file size limit.`;
+
+            imageInput.value = "";
+
+            return false;
+        }
+    }
+
+    // Show selected file names.
+    if (files.length > 0) {
+
+        preview.innerHTML = `
+            <p><strong>Selected photographs:</strong></p>
+            <ul>
+                ${files.map(file => `
+                    <li>
+                        ${escapeDetailsHTML(file.name)}
+                    </li>
+                `).join("")}
+            </ul>
+        `;
+    }
+
+    return true;
+}
+
+
+// =====================================
+// 19. UPDATE REQUEST STATUS
 // =====================================
 
 async function updateRequestStatus() {
 
     if (!currentRequest) return;
-
 
     const statusSelect = document.getElementById(
         "newStatus"
@@ -1192,7 +1402,6 @@ async function updateRequestStatus() {
         "updateMessage"
     );
 
-
     if (
         !statusSelect ||
         !updateButton ||
@@ -1201,9 +1410,7 @@ async function updateRequestStatus() {
         return;
     }
 
-
     const newStatus = statusSelect.value;
-
 
     if (!newStatus) {
 
@@ -1213,16 +1420,13 @@ async function updateRequestStatus() {
         return;
     }
 
-
     const allowedOptions = getAvailableStatusOptions(
         currentRequest
     );
 
-
     const isAllowed = allowedOptions.some(
         option => option.value === newStatus
     );
-
 
     if (!isAllowed) {
 
@@ -1232,13 +1436,9 @@ async function updateRequestStatus() {
         return;
     }
 
-
     updateButton.disabled = true;
-
     updateButton.textContent = "Updating...";
-
     message.textContent = "";
-
 
     try {
 
@@ -1257,7 +1457,6 @@ async function updateRequestStatus() {
             }
         );
 
-
         await loadRequestDetails();
 
     } catch (error) {
@@ -1267,30 +1466,25 @@ async function updateRequestStatus() {
             error
         );
 
-
         message.textContent =
             error.message ||
             "Unable to update request status.";
 
-
         updateButton.disabled = false;
-
         updateButton.textContent = "Update Status";
     }
 }
 
 
 // =====================================
-// 17. SUBMIT PROGRESS UPDATE
+// 20. SUBMIT PROGRESS UPDATE
 // =====================================
 
 async function submitProgressUpdate(event) {
 
     event.preventDefault();
 
-
     if (!currentRequest) return;
-
 
     const descriptionInput = document.getElementById(
         "progressDescription"
@@ -1304,7 +1498,6 @@ async function submitProgressUpdate(event) {
         "progressMessage"
     );
 
-
     if (
         !descriptionInput ||
         !submitButton ||
@@ -1313,9 +1506,7 @@ async function submitProgressUpdate(event) {
         return;
     }
 
-
     const description = descriptionInput.value.trim();
-
 
     if (!description) {
 
@@ -1325,7 +1516,6 @@ async function submitProgressUpdate(event) {
         return;
     }
 
-
     if (description.length > 3000) {
 
         message.textContent =
@@ -1333,7 +1523,6 @@ async function submitProgressUpdate(event) {
 
         return;
     }
-
 
     if (!isAssignedStaff(currentRequest)) {
 
@@ -1343,13 +1532,9 @@ async function submitProgressUpdate(event) {
         return;
     }
 
-
     submitButton.disabled = true;
-
     submitButton.textContent = "Submitting...";
-
     message.textContent = "";
-
 
     try {
 
@@ -1368,11 +1553,7 @@ async function submitProgressUpdate(event) {
             }
         );
 
-
-        // Reload request and history after successful submission.
-
         await loadRequestDetails();
-
 
     } catch (error) {
 
@@ -1380,7 +1561,6 @@ async function submitProgressUpdate(event) {
             "Progress update error:",
             error
         );
-
 
         const currentMessage = document.getElementById(
             "progressMessage"
@@ -1392,7 +1572,6 @@ async function submitProgressUpdate(event) {
                 error.message ||
                 "Unable to submit progress update.";
         }
-
 
         const currentButton = document.getElementById(
             "submitProgress"
@@ -1410,19 +1589,21 @@ async function submitProgressUpdate(event) {
 
 
 // =====================================
-// 18. SUBMIT FINAL COMPLETION REPORT
+// 21. SUBMIT FINAL COMPLETION REPORT
 // =====================================
 
 async function submitCompletionReport(event) {
 
     event.preventDefault();
 
-
     if (!currentRequest) return;
-
 
     const reportInput = document.getElementById(
         "completionReport"
+    );
+
+    const imageInput = document.getElementById(
+        "completionImages"
     );
 
     const submitButton = document.getElementById(
@@ -1433,18 +1614,18 @@ async function submitCompletionReport(event) {
         "completionMessage"
     );
 
-
     if (
         !reportInput ||
+        !imageInput ||
         !submitButton ||
         !message
     ) {
         return;
     }
 
-
     const report = reportInput.value.trim();
 
+    const files = Array.from(imageInput.files);
 
     if (!report) {
 
@@ -1454,7 +1635,6 @@ async function submitCompletionReport(event) {
         return;
     }
 
-
     if (report.length > 5000) {
 
         message.textContent =
@@ -1462,7 +1642,6 @@ async function submitCompletionReport(event) {
 
         return;
     }
-
 
     if (!isAssignedStaff(currentRequest)) {
 
@@ -1472,6 +1651,14 @@ async function submitCompletionReport(event) {
         return;
     }
 
+    // Validate images again before sending.
+    if (!validateCompletionImages()) {
+
+        message.textContent =
+            "Please correct the selected photographs before submitting.";
+
+        return;
+    }
 
     const confirmed = window.confirm(
 
@@ -1480,39 +1667,47 @@ async function submitCompletionReport(event) {
 
     );
 
-
     if (!confirmed) return;
 
-
     submitButton.disabled = true;
-
-    submitButton.textContent = "Submitting Report...";
-
+    submitButton.textContent = "Uploading and Submitting...";
     message.textContent = "";
 
-
     try {
+
+        // FormData sends text fields and image files together.
+        const formData = new FormData();
+
+        formData.append(
+            "request_id",
+            String(currentRequest.id)
+        );
+
+        formData.append(
+            "report",
+            report
+        );
+
+        // PHP receives these files as $_FILES['completion_images'].
+        files.forEach(file => {
+
+            formData.append(
+                "completion_images[]",
+                file
+            );
+
+        });
 
         await requestDetailsApi(
             "/maintenance-requests/complete",
             {
                 method: "POST",
-
-                body: JSON.stringify({
-
-                    request_id: Number(currentRequest.id),
-
-                    report: report
-
-                })
+                body: formData
             }
         );
 
-
-        // Reload request and history after completion.
-
+        // Reload details, history, and completion photographs.
         await loadRequestDetails();
-
 
     } catch (error) {
 
@@ -1520,7 +1715,6 @@ async function submitCompletionReport(event) {
             "Completion report error:",
             error
         );
-
 
         const currentMessage = document.getElementById(
             "completionMessage"
@@ -1532,7 +1726,6 @@ async function submitCompletionReport(event) {
                 error.message ||
                 "Unable to submit the completion report.";
         }
-
 
         const currentButton = document.getElementById(
             "submitCompletion"
@@ -1550,7 +1743,7 @@ async function submitCompletionReport(event) {
 
 
 // =====================================
-// 19. START REQUEST DETAILS PAGE
+// 22. START REQUEST DETAILS PAGE
 // =====================================
 
 loadRequestDetails();
