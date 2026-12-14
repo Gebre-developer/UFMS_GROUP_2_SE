@@ -10,7 +10,7 @@ and communication with the PHP backend.
 
 
 // =====================================
-// API CONFIGURATION
+// 1. API CONFIGURATION
 // =====================================
 
 const AUTH_CONFIG = {
@@ -26,26 +26,80 @@ const AUTH_CONFIG = {
 
 
 // =====================================
-// CURRENT USER
+// 2. CURRENT USER
 // =====================================
 
 function getCurrentUser() {
     return window.currentUser || null;
 }
 
-function isAuthenticated() {
-    return getCurrentUser() !== null;
+
+function getCurrentUserId() {
+    const user = getCurrentUser();
+
+    if (!user) {
+        return null;
+    }
+
+    const userId = Number(
+        user.id ?? user.user_id ?? user.userId
+    );
+
+    return Number.isInteger(userId) && userId > 0
+        ? userId
+        : null;
 }
+
 
 function getCurrentUserRole() {
     const user = getCurrentUser();
 
-    return user ? user.role : null;
+    return user?.role || null;
+}
+
+
+function isAuthenticated() {
+    return getCurrentUser() !== null;
+}
+
+
+function isUserRole(role) {
+    return getCurrentUserRole() === role;
 }
 
 
 // =====================================
-// BACKEND REQUEST
+// 3. NORMALIZE USER DATA
+// =====================================
+
+function normalizeUser(user) {
+
+    if (!user || typeof user !== "object") {
+        return null;
+    }
+
+    const id = Number(
+        user.id ?? user.user_id ?? user.userId
+    );
+
+    if (!Number.isInteger(id) || id <= 0) {
+        console.error(
+            "Invalid user information received from backend."
+        );
+
+        return null;
+    }
+
+    return {
+        ...user,
+        id: id,
+        role: user.role || null
+    };
+}
+
+
+// =====================================
+// 4. BACKEND REQUEST
 // =====================================
 
 async function authRequest(endpoint, options = {}) {
@@ -56,14 +110,16 @@ async function authRequest(endpoint, options = {}) {
 
         const requestOptions = {
             ...options,
+
             credentials: "include",
+
             headers: {
                 "Accept": "application/json",
                 ...options.headers
             }
         };
 
-        // Add JSON content type when sending a request body.
+        // Add JSON content type when sending a body.
 
         if (options.body) {
             requestOptions.headers["Content-Type"] =
@@ -77,15 +133,18 @@ async function authRequest(endpoint, options = {}) {
 
     } catch (error) {
 
-        console.error("Backend connection failed:", error);
+        console.error(
+            "Backend connection failed:",
+            error
+        );
 
         throw new Error(
-            "Cannot connect to the UFMS server. Please check your internet connection and try again."
+            "Cannot connect to the UFMS server. Check your internet connection and try again."
         );
     }
 
 
-    // Read the response as text first.
+    // Read response as text first.
 
     const responseText = await response.text();
 
@@ -105,7 +164,7 @@ async function authRequest(endpoint, options = {}) {
         });
 
         throw new Error(
-            `The backend returned an invalid response (HTTP ${response.status}). Check the Render logs.`
+            `The backend returned an invalid response (HTTP ${response.status}).`
         );
     }
 
@@ -131,32 +190,36 @@ async function authRequest(endpoint, options = {}) {
     if (result.success === false) {
 
         throw new Error(
-            result.message || "The request was unsuccessful."
+            result.message ||
+            "The request was unsuccessful."
         );
     }
 
 
-    // Normalize PHP response data.
+    // Normalize response data.
 
     const data =
         result.data && typeof result.data === "object"
             ? result.data
             : {};
 
+    const userData =
+        result.user ||
+        data.user ||
+        null;
+
     return {
         ...result,
         ...data,
-
-        user:
-            result.user ||
-            data.user ||
-            null
+        user: userData
+            ? normalizeUser(userData)
+            : null
     };
 }
 
 
 // =====================================
-// CHECK AUTHENTICATION SESSION
+// 5. CHECK AUTHENTICATION SESSION
 // =====================================
 
 async function checkAuthSession() {
@@ -168,7 +231,9 @@ async function checkAuthSession() {
         );
 
         if (!result.user) {
+
             window.currentUser = null;
+
             return null;
         }
 
@@ -191,12 +256,13 @@ async function checkAuthSession() {
 
 
 // =====================================
-// LOGIN USER
+// 6. LOGIN USER
 // =====================================
 
 async function loginUser(email, password) {
 
     if (!email || !password) {
+
         throw new Error(
             "Email and password are required."
         );
@@ -215,16 +281,16 @@ async function loginUser(email, password) {
     );
 
 
-    // Make sure the backend returned user information.
+    // Verify backend user information.
 
     if (!result.user) {
 
         throw new Error(
-            "Login response did not contain user information."
+            "Login response did not contain valid user information."
         );
     }
 
-    // Save authenticated user in memory.
+    // Store authenticated user in memory.
 
     window.currentUser = result.user;
 
@@ -233,7 +299,7 @@ async function loginUser(email, password) {
 
 
 // =====================================
-// LOGOUT USER
+// 7. LOGOUT USER
 // =====================================
 
 async function logoutUser() {
@@ -257,10 +323,17 @@ async function logoutUser() {
 
 
 // =====================================
-// REGISTER USER
+// 8. REGISTER USER
 // =====================================
 
 async function registerUser(userData) {
+
+    if (!userData || typeof userData !== "object") {
+
+        throw new Error(
+            "Valid registration information is required."
+        );
+    }
 
     const result = await authRequest(
         AUTH_CONFIG.endpoints.register,

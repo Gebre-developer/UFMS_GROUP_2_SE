@@ -309,6 +309,84 @@
 }
 
 
+
+/* =====================================
+   PROGRESS UPDATE AND COMPLETION FORMS
+===================================== */
+
+#progressUpdateForm,
+#completionReportForm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+#progressUpdateForm .form-group,
+#completionReportForm .form-group {
+    width: 100%;
+}
+
+#progressDescription,
+#completionReport {
+    min-height: 120px;
+    resize: vertical;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#progressDescription::placeholder,
+#completionReport::placeholder {
+    color: var(--muted-color);
+    opacity: 0.8;
+}
+
+#progressDescription:focus,
+#completionReport:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(8, 127, 140, 0.10);
+}
+
+#progressUpdateForm button,
+#completionReportForm button {
+    min-height: 42px;
+}
+
+#progressUpdateForm button:disabled,
+#completionReportForm button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+
+/* =====================================
+   PROGRESS HISTORY DESCRIPTION
+===================================== */
+
+.history-description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.timeline-item .history-actor {
+    margin-top: 7px;
+    font-weight: 600;
+}
+
+
+/* =====================================
+   FORM FEEDBACK
+===================================== */
+
+.update-message {
+    overflow-wrap: anywhere;
+}
+
+.update-message:empty {
+    display: none;
+}
+
+
 /* =====================================
    RESPONSIVE DESIGN
 ===================================== */
