@@ -1,7 +1,8 @@
 
 /* ==========================================
    UFMS - REPORT PROBLEM
-   Connected to PHP Backend and Neon Database
+   Connected to PHP Backend, Neon Database
+   and Cloudinary Image Storage
 ========================================== */
 
 // Shared backend address from auth.js
@@ -11,12 +12,25 @@ const REPORT_API_URL = AUTH_CONFIG.apiBaseUrl;
 let reports = [];
 let buildings = [];
 
+// Store the temporary photograph preview URL
+let problemImagePreviewUrl = null;
+
+// Maximum photograph size: 2 MB
+const MAX_PROBLEM_IMAGE_SIZE = 2 * 1024 * 1024;
+
+// Allowed photograph formats
+const ALLOWED_PROBLEM_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+];
+
 // Get the shared page content area
 const pageContent = document.querySelector("#page-content");
 
 
 /* ==========================================
-   1. SEND REQUESTS TO THE BACKEND
+   1. SEND JSON REQUESTS TO THE BACKEND
 ========================================== */
 
 async function reportApiRequest(endpoint, options = {}) {
@@ -54,7 +68,143 @@ async function reportApiRequest(endpoint, options = {}) {
 
 
 /* ==========================================
-   2. GET CURRENT USER
+   2. UPLOAD PHOTOGRAPH TO CLOUDINARY
+========================================== */
+
+async function uploadProblemImage(imageFile) {
+
+    const uploadData = new FormData();
+
+    // PHP expects the uploaded file under the name "image".
+    uploadData.append("image", imageFile);
+
+    const response = await fetch(
+        `${REPORT_API_URL}/api/maintenance-requests/upload-image`,
+        {
+            method: "POST",
+
+            credentials: "include",
+
+            // Do not manually set Content-Type here.
+            // The browser adds the multipart boundary.
+            body: uploadData
+        }
+    );
+
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("The image server returned an invalid response.");
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            result.message || "The photograph could not be uploaded."
+        );
+    }
+
+    const imageUrl = result.data?.image_url;
+
+    if (
+        typeof imageUrl !== "string" ||
+        imageUrl.trim() === ""
+    ) {
+        throw new Error(
+            "The image was uploaded, but the server did not return its URL."
+        );
+    }
+
+    return imageUrl;
+}
+
+
+/* ==========================================
+   3. VALIDATE SELECTED PHOTOGRAPH
+========================================== */
+
+function validateProblemImage(imageFile) {
+
+    if (!imageFile) {
+        return "Please select a photograph.";
+    }
+
+    if (!ALLOWED_PROBLEM_IMAGE_TYPES.includes(imageFile.type)) {
+        return "Only JPG, PNG and WebP photographs are allowed.";
+    }
+
+    if (imageFile.size > MAX_PROBLEM_IMAGE_SIZE) {
+        return "The photograph must not exceed 2 MB.";
+    }
+
+    return null;
+}
+
+
+/* ==========================================
+   4. DISPLAY PHOTOGRAPH PREVIEW
+========================================== */
+
+function displayProblemImagePreview(imageFile) {
+
+    const previewContainer = document.querySelector(
+        "#problemImagePreview"
+    );
+
+    if (!previewContainer) return;
+
+    // Remove the previous temporary preview URL.
+    if (problemImagePreviewUrl) {
+        URL.revokeObjectURL(problemImagePreviewUrl);
+        problemImagePreviewUrl = null;
+    }
+
+    previewContainer.replaceChildren();
+
+    if (!imageFile) return;
+
+    problemImagePreviewUrl = URL.createObjectURL(imageFile);
+
+    const previewImage = document.createElement("img");
+
+    previewImage.src = problemImagePreviewUrl;
+
+    previewImage.alt = "Selected maintenance problem photograph";
+
+    previewImage.style.maxWidth = "220px";
+    previewImage.style.maxHeight = "180px";
+    previewImage.style.objectFit = "cover";
+    previewImage.style.borderRadius = "8px";
+    previewImage.style.marginTop = "10px";
+
+    previewContainer.appendChild(previewImage);
+}
+
+
+/* ==========================================
+   5. CLEAR PHOTOGRAPH PREVIEW
+========================================== */
+
+function clearProblemImagePreview() {
+
+    const previewContainer = document.querySelector(
+        "#problemImagePreview"
+    );
+
+    if (problemImagePreviewUrl) {
+        URL.revokeObjectURL(problemImagePreviewUrl);
+        problemImagePreviewUrl = null;
+    }
+
+    if (previewContainer) {
+        previewContainer.replaceChildren();
+    }
+}
+
+
+/* ==========================================
+   6. GET CURRENT USER
 ========================================== */
 
 function getReportUser() {
@@ -69,7 +219,7 @@ function getReportUser() {
 
 
 /* ==========================================
-   3. LOAD BUILDINGS FROM DATABASE
+   7. LOAD BUILDINGS FROM DATABASE
 ========================================== */
 
 async function loadReportBuildings() {
@@ -98,7 +248,7 @@ async function loadReportBuildings() {
 
 
 /* ==========================================
-   4. LOAD REPORTS FROM DATABASE
+   8. LOAD REPORTS FROM DATABASE
 ========================================== */
 
 async function loadReports() {
@@ -127,7 +277,7 @@ async function loadReports() {
 
 
 /* ==========================================
-   5. CREATE REPORT PAGE
+   9. CREATE REPORT PAGE
 ========================================== */
 
 function renderReportPage() {
@@ -304,13 +454,33 @@ function renderReportPage() {
                                         Select category
                                     </option>
 
-                                    <option value="Electrical">Electrical</option>
-                                    <option value="Plumbing">Plumbing</option>
-                                    <option value="Furniture">Furniture</option>
-                                    <option value="Cleaning">Cleaning</option>
-                                    <option value="Structural">Structural</option>
-                                    <option value="Internet">Internet / Network</option>
-                                    <option value="Other">Other</option>
+                                    <option value="Electrical">
+                                        Electrical
+                                    </option>
+
+                                    <option value="Plumbing">
+                                        Plumbing
+                                    </option>
+
+                                    <option value="Furniture">
+                                        Furniture
+                                    </option>
+
+                                    <option value="Building Repair">
+                                        Building Repair
+                                    </option>
+
+                                    <option value="IT Equipment">
+                                        IT Equipment
+                                    </option>
+
+                                    <option value="Cleaning">
+                                        Cleaning
+                                    </option>
+
+                                    <option value="Other">
+                                        Other
+                                    </option>
 
                                 </select>
 
@@ -355,7 +525,7 @@ function renderReportPage() {
                                 type="text"
                                 id="problemTitle"
                                 class="form-control"
-                                maxlength="150"
+                                maxlength="180"
                                 required
                                 placeholder="Briefly describe the problem"
                             >
@@ -373,7 +543,7 @@ function renderReportPage() {
                                 id="description"
                                 class="form-control"
                                 rows="5"
-                                maxlength="2000"
+                                maxlength="5000"
                                 required
                                 placeholder="Explain what happened and where the problem is..."
                             ></textarea>
@@ -384,7 +554,7 @@ function renderReportPage() {
                         <div class="form-group">
 
                             <label for="problemImage">
-                                Problem Photograph
+                                Problem Photograph (Optional)
                             </label>
 
                             <input
@@ -392,13 +562,17 @@ function renderReportPage() {
                                 id="problemImage"
                                 class="form-control"
                                 accept="image/jpeg,image/png,image/webp"
-                                disabled
                             >
 
                             <small>
-                                Photograph uploads will be enabled when
-                                permanent backend file storage is connected.
+                                Upload a JPG, PNG or WebP photograph.
+                                Maximum file size: 2 MB.
                             </small>
+
+                            <div
+                                id="problemImagePreview"
+                                class="problem-image-preview"
+                            ></div>
 
                         </div>
 
@@ -572,7 +746,7 @@ function renderReportPage() {
 
 
 /* ==========================================
-   6. SUBMIT REPORT TO BACKEND
+   10. SUBMIT REPORT TO BACKEND
 ========================================== */
 
 async function submitProblemReport(event) {
@@ -584,6 +758,10 @@ async function submitProblemReport(event) {
     const submitButton = document.querySelector(
         "#submitReportButton"
     );
+
+    const imageInput = document.querySelector("#problemImage");
+
+    const selectedImage = imageInput?.files?.[0] || null;
 
     const buildingId = document.querySelector("#building").value;
 
@@ -599,7 +777,9 @@ async function submitProblemReport(event) {
 
         title: document.querySelector("#problemTitle").value.trim(),
 
-        description: document.querySelector("#description").value.trim()
+        description: document.querySelector("#description").value.trim(),
+
+        image_url: null
 
     };
 
@@ -631,20 +811,58 @@ async function submitProblemReport(event) {
     }
 
 
+    // Validate photograph before starting the upload.
+    if (selectedImage) {
+
+        const imageError = validateProblemImage(selectedImage);
+
+        if (imageError) {
+
+            showReportMessage(imageError, "error");
+
+            return;
+        }
+    }
+
+
     try {
 
         submitButton.disabled = true;
 
         submitButton.textContent = "Submitting...";
 
+        /*
+        ==========================================
+        STEP 1: UPLOAD PHOTOGRAPH
+        ==========================================
+        */
+
+        if (selectedImage) {
+
+            showReportMessage(
+                "Uploading photograph...",
+                "info"
+            );
+
+            formData.image_url = await uploadProblemImage(
+                selectedImage
+            );
+        }
+
+
+        /*
+        ==========================================
+        STEP 2: SAVE MAINTENANCE REQUEST
+        ==========================================
+        */
+
         showReportMessage(
-            "Submitting your maintenance request...",
+            "Saving your maintenance request...",
             "info"
         );
 
-
-        // Send the report to PHP.
         // PHP gets the reporter ID from the authenticated session.
+        // The photograph URL is sent together with the report.
 
         await reportApiRequest(
             "/api/maintenance-requests",
@@ -655,12 +873,20 @@ async function submitProblemReport(event) {
         );
 
 
-        // Retrieve the updated reports from Neon.
+        /*
+        ==========================================
+        STEP 3: REFRESH REPORTS
+        ==========================================
+        */
+
         await loadReports();
 
         displayReports();
 
+        // Clear the form and photograph preview.
         form.reset();
+
+        clearProblemImagePreview();
 
 
         showReportMessage(
@@ -680,7 +906,7 @@ async function submitProblemReport(event) {
 
     } finally {
 
-        submitButton.disabled = false;
+        submitButton.disabled = buildings.length === 0;
 
         submitButton.textContent = "Submit Report";
 
@@ -690,7 +916,7 @@ async function submitProblemReport(event) {
 
 
 /* ==========================================
-   7. DISPLAY REPORTS FROM DATABASE
+   11. DISPLAY REPORTS FROM DATABASE
 ========================================== */
 
 function displayReports() {
@@ -822,7 +1048,7 @@ function displayReports() {
 
 
 /* ==========================================
-   8. FORM MESSAGES
+   12. FORM MESSAGES
 ========================================== */
 
 function showReportMessage(message, type) {
@@ -839,25 +1065,71 @@ function showReportMessage(message, type) {
 
 
 /* ==========================================
-   9. FORM EVENTS
+   13. FORM EVENTS
 ========================================== */
 
 function setupReportEvents() {
 
     const problemForm = document.querySelector("#problemForm");
 
+    const imageInput = document.querySelector("#problemImage");
+
     if (!problemForm) return;
 
+
+    // Submit maintenance request.
     problemForm.addEventListener(
         "submit",
         submitProblemReport
     );
 
+
+    // Show photograph preview when a file is selected.
+    imageInput?.addEventListener("change", function () {
+
+        const selectedImage = this.files?.[0] || null;
+
+        if (!selectedImage) {
+
+            clearProblemImagePreview();
+
+            return;
+        }
+
+        const imageError = validateProblemImage(selectedImage);
+
+        if (imageError) {
+
+            this.value = "";
+
+            clearProblemImagePreview();
+
+            showReportMessage(imageError, "error");
+
+            return;
+        }
+
+        displayProblemImagePreview(selectedImage);
+
+        showReportMessage("", "");
+
+    });
+
+
+    // Clear photograph preview when the user resets the form.
+    problemForm.addEventListener("reset", function () {
+
+        clearProblemImagePreview();
+
+        showReportMessage("", "");
+
+    });
+
 }
 
 
 /* ==========================================
-   10. START REPORT PAGE
+   14. START REPORT PAGE
 ========================================== */
 
 async function initializeReportPage() {
@@ -880,7 +1152,7 @@ async function initializeReportPage() {
             loadReports()
         ]);
 
-        // Rebuild the form with the database buildings.
+        // Rebuild the form with database buildings.
         renderReportPage();
 
     } catch (error) {

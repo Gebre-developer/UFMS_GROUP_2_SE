@@ -6,7 +6,39 @@
 
 /*
 ==========================================
-1. INITIALIZE PAGE
+1. LOAD A JAVASCRIPT FILE
+==========================================
+*/
+
+function loadUFMScript(scriptPath) {
+
+    return new Promise((resolve, reject) => {
+
+        const script = document.createElement("script");
+
+        script.src = scriptPath;
+        script.async = false;
+
+        script.onload = function () {
+            resolve();
+        };
+
+        script.onerror = function () {
+            reject(
+                new Error(`Could not load script: ${scriptPath}`)
+            );
+        };
+
+        document.body.appendChild(script);
+
+    });
+
+}
+
+
+/*
+==========================================
+2. INITIALIZE PAGE
 ==========================================
 */
 
@@ -32,7 +64,7 @@ async function initializeUFMSPage() {
 
     /*
     ==========================================
-    2. READ PAGE CONFIGURATION
+    3. READ PAGE CONFIGURATION
     ==========================================
     */
 
@@ -49,7 +81,7 @@ async function initializeUFMSPage() {
 
     /*
     ==========================================
-    3. VALIDATE PAGE CONFIGURATION
+    4. VALIDATE PAGE CONFIGURATION
     ==========================================
     */
 
@@ -79,7 +111,7 @@ async function initializeUFMSPage() {
 
         /*
         ==========================================
-        4. CHECK REQUIRED AUTHENTICATION FUNCTION
+        5. CHECK AUTHENTICATION
         ==========================================
         */
 
@@ -100,7 +132,7 @@ async function initializeUFMSPage() {
 
         /*
         ==========================================
-        5. CREATE PAGE LAYOUT
+        6. CREATE PAGE LAYOUT
         ==========================================
         */
 
@@ -136,7 +168,7 @@ async function initializeUFMSPage() {
 
         /*
         ==========================================
-        6. LOAD PAGE JAVASCRIPT
+        7. CHECK PAGE CONTENT CONTAINER
         ==========================================
         */
 
@@ -150,41 +182,50 @@ async function initializeUFMSPage() {
 
         }
 
-        const script = document.createElement("script");
 
-        script.src = pageScript;
-        script.async = false;
+        /*
+        ==========================================
+        8. LOAD SHARED NOTIFICATION MODULE
+        ==========================================
+        */
 
-        script.onload = function () {
+        if (pageLayout === "dashboard") {
 
-            console.log(
-                `${pageTitle} page loaded successfully.`
-            );
+            const notificationScript = new URL(
+                "../../shared/js/notification-bell.js",
+                document.baseURI
+            ).href;
 
-        };
+            await loadUFMScript(notificationScript);
 
-        script.onerror = function () {
+            if (
+                typeof window.initializeNotificationBell === "function"
+            ) {
 
-            console.error(
-                `Could not load page script: ${pageScript}`
-            );
+                window.initializeNotificationBell();
 
-            content.innerHTML = `
-                <div class="page-error">
+            } else {
 
-                    <h2>Page Loading Error</h2>
+                console.warn(
+                    "Notification bell initialization function is unavailable."
+                );
 
-                    <p>
-                        The page functionality could not be loaded.
-                        Please refresh and try again.
-                    </p>
+            }
 
-                </div>
-            `;
+        }
 
-        };
 
-        document.body.appendChild(script);
+        /*
+        ==========================================
+        9. LOAD PAGE JAVASCRIPT
+        ==========================================
+        */
+
+        await loadUFMScript(pageScript);
+
+        console.log(
+            `${pageTitle} page loaded successfully.`
+        );
 
 
     } catch (error) {
@@ -216,7 +257,7 @@ async function initializeUFMSPage() {
 
 /*
 ==========================================
-7. START PAGE INITIALIZATION
+10. START PAGE INITIALIZATION
 ==========================================
 */
 
