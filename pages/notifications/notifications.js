@@ -4,9 +4,13 @@
 // Connected to PHP API and Neon PostgreSQL
 // ==========================================
 
-const NOTIFICATION_API = `${AUTH_CONFIG.apiBaseUrl}/api/notifications`;
+const NOTIFICATION_API =
+    `${AUTH_CONFIG.apiBaseUrl}/api/notifications`;
 
 let notifications = [];
+let notificationRefreshTimer = null;
+
+const NOTIFICATION_REFRESH_INTERVAL = 30000;
 
 
 // ==========================================
@@ -22,7 +26,8 @@ async function notificationApiRequest(
         method,
         credentials: "include",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json"
         }
     };
 
@@ -54,7 +59,51 @@ async function notificationApiRequest(
 
 
 // ==========================================
-// 2. DATA CONVERSION
+// 2. NOTIFICATION TYPE HELPERS
+// ==========================================
+
+function getNotificationCategory(type) {
+    const categories = {
+        request_submitted: "maintenance",
+        new_request: "maintenance",
+        request_approved: "maintenance",
+        request_rejected: "maintenance",
+
+        request_assigned: "task",
+        work_started: "task",
+
+        work_completed: "success",
+
+        system: "system"
+    };
+
+    return categories[type] || "system";
+}
+
+
+function getNotificationIcon(type) {
+    const icons = {
+        maintenance: "wrench",
+        task: "clipboard-list",
+        system: "settings",
+        success: "check-circle"
+    };
+
+    return icons[getNotificationCategory(type)] || "bell";
+}
+
+
+function convertReadStatus(value) {
+    return value === true ||
+        value === 1 ||
+        value === "1" ||
+        value === "true" ||
+        value === "t";
+}
+
+
+// ==========================================
+// 3. CONVERT DATABASE NOTIFICATIONS
 // ==========================================
 
 function normalizeNotification(notification) {
@@ -62,14 +111,24 @@ function normalizeNotification(notification) {
         ? new Date(notification.created_at)
         : null;
 
+    const relatedRequestId =
+        notification.related_request_id === null ||
+            notification.related_request_id === undefined
+            ? null
+            : Number(notification.related_request_id);
+
     return {
         id: Number(notification.id),
         title: notification.title || "",
         message: notification.message || "",
         type: notification.type || "system",
-        read: notification.is_read === true ||
-            notification.is_read === "true" ||
-            notification.is_read === 1,
+        category: getNotificationCategory(notification.type),
+        relatedRequestId:
+            Number.isSafeInteger(relatedRequestId) &&
+                relatedRequestId > 0
+                ? relatedRequestId
+                : null,
+        read: convertReadStatus(notification.is_read),
         time: createdAt && !Number.isNaN(createdAt.getTime())
             ? createdAt.toLocaleString()
             : "Date unavailable"
@@ -78,26 +137,47 @@ function normalizeNotification(notification) {
 
 
 // ==========================================
-// 3. LOAD NOTIFICATIONS FROM DATABASE
+// 4. LOAD NOTIFICATIONS
 // ==========================================
 
-async function loadNotifications() {
-    const result = await notificationApiRequest("GET");
+async function loadNotifications(showError = true) {
+    try {
+        const result = await notificationApiRequest("GET");
 
-    const records = result.data?.notifications;
+        const records = result.data?.notifications;
 
-    if (!Array.isArray(records)) {
-        throw new Error("Invalid notification data received.");
+        if (!Array.isArray(records)) {
+            throw new Error("Invalid notification data received.");
+        }
+
+        notifications = records.map(normalizeNotification);
+
+        displayNotifications();
+
+        window.refreshNotificationCount?.();
+
+        return true;
+
+    } catch (error) {
+        console.error("Notification loading error:", error);
+
+        if (showError) {
+            const notificationList =
+                document.getElementById("notificationList");
+
+            if (notificationList) {
+                notificationList.textContent =
+                    "Unable to load notifications: " + error.message;
+            }
+        }
+
+        return false;
     }
-
-    notifications = records.map(normalizeNotification);
-
-    displayNotifications();
 }
 
 
 // ==========================================
-// 4. PAGE CONTENT
+// 5. CREATE NOTIFICATIONS PAGE
 // ==========================================
 
 function renderNotificationsPage() {
@@ -118,12 +198,15 @@ function renderNotificationsPage() {
                     <p>View important updates and system activities.</p>
                 </div>
 
-                <button class="btn btn-primary" id="markAllRead">
+                <button
+                    class="btn btn-primary"
+                    id="markAllRead"
+                    type="button"
+                >
                     <i data-lucide="check-check"></i>
                     Mark All as Read
                 </button>
             </div>
-
 
             <div class="notification-stats">
 
@@ -152,7 +235,6 @@ function renderNotificationsPage() {
                 </div>
 
             </div>
-
 
             <section class="notification-container">
 
@@ -194,22 +276,10 @@ function renderNotificationsPage() {
         </section>
 
     `);
-}
 
-
-// ==========================================
-// 5. NOTIFICATION ICONS
-// ==========================================
-
-function getNotificationIcon(type) {
-    const icons = {
-        maintenance: "wrench",
-        task: "clipboard-list",
-        system: "settings",
-        success: "check-circle"
-    };
-
-    return icons[type] || "bell";
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
 }
 
 
@@ -232,27 +302,24 @@ function displayNotifications() {
     const selectedStatus = notificationFilter?.value || "all";
     const selectedType = notificationType?.value || "all";
 
-    const filteredNotifications = notifications.filter(
-        notification => {
+    const filteredNotifications = notifications.filter(notification => {
 
-            const matchesStatus =
-                selectedStatus === "all" ||
-                (selectedStatus === "read" && notification.read) ||
-                (selectedStatus === "unread" && !notification.read);
+        const matchesStatus =
+            selectedStatus === "all" ||
+            (selectedStatus === "read" && notification.read) ||
+            (selectedStatus === "unread" && !notification.read);
 
-            const matchesType =
-                selectedType === "all" ||
-                notification.type === selectedType;
+        const matchesType =
+            selectedType === "all" ||
+            notification.category === selectedType;
 
-            return matchesStatus && matchesType;
-        }
-    );
+        return matchesStatus && matchesType;
+    });
 
     notificationList.replaceChildren();
 
     if (filteredNotifications.length === 0) {
         const emptyMessage = document.createElement("div");
-
         emptyMessage.className = "notification-empty";
 
         const icon = document.createElement("i");
@@ -262,106 +329,123 @@ function displayNotifications() {
         message.textContent = "No notifications found.";
 
         emptyMessage.append(icon, message);
-
         notificationList.appendChild(emptyMessage);
+
+    } else {
+
+        filteredNotifications.forEach(notification => {
+
+            const item = document.createElement("div");
+            item.className =
+                `notification-item type-${notification.category}`;
+
+            if (!notification.read) {
+                item.classList.add("unread");
+            }
+
+            const iconContainer = document.createElement("div");
+            iconContainer.className =
+                `notification-icon type-${notification.category}`;
+
+            const icon = document.createElement("i");
+            icon.setAttribute(
+                "data-lucide",
+                getNotificationIcon(notification.type)
+            );
+
+            iconContainer.appendChild(icon);
+
+
+            const content = document.createElement("div");
+            content.className = "notification-content";
+
+            const title = document.createElement("h4");
+
+            if (notification.relatedRequestId !== null) {
+                const requestLink = document.createElement("a");
+
+                requestLink.href =
+                    `../request-details/request-details.html?id=${encodeURIComponent(notification.relatedRequestId)}`;
+
+                requestLink.dataset.requestId =
+                    String(notification.relatedRequestId);
+
+                requestLink.textContent = notification.title;
+
+                title.appendChild(requestLink);
+
+            } else {
+                title.textContent = notification.title;
+            }
+
+            const description = document.createElement("p");
+            description.textContent = notification.message;
+
+            const time = document.createElement("span");
+            time.className = "notification-time";
+            time.textContent = notification.time;
+
+            content.append(title, description, time);
+
+
+            const actions = document.createElement("div");
+            actions.className = "notification-actions";
+
+            const readButton = document.createElement("button");
+            readButton.className = "notification-action";
+            readButton.type = "button";
+
+            readButton.title = notification.read
+                ? "Mark as unread"
+                : "Mark as read";
+
+            readButton.setAttribute(
+                "aria-label",
+                readButton.title
+            );
+
+            readButton.dataset.action = "toggle";
+            readButton.dataset.id = notification.id;
+
+            const readIcon = document.createElement("i");
+            readIcon.setAttribute(
+                "data-lucide",
+                notification.read ? "mail" : "mail-open"
+            );
+
+            readButton.appendChild(readIcon);
+
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "notification-action";
+            deleteButton.type = "button";
+            deleteButton.title = "Delete notification";
+            deleteButton.setAttribute(
+                "aria-label",
+                "Delete notification"
+            );
+
+            deleteButton.dataset.action = "delete";
+            deleteButton.dataset.id = notification.id;
+
+            const deleteIcon = document.createElement("i");
+            deleteIcon.setAttribute("data-lucide", "trash-2");
+
+            deleteButton.appendChild(deleteIcon);
+
+            actions.append(readButton, deleteButton);
+
+            item.append(iconContainer, content, actions);
+
+            notificationList.appendChild(item);
+        });
     }
 
-    filteredNotifications.forEach(notification => {
-
-        const item = document.createElement("div");
-
-        item.className = "notification-item";
-
-        if (!notification.read) {
-            item.classList.add("unread");
-        }
-
-        // Icon
-        const iconContainer = document.createElement("div");
-
-        iconContainer.className =
-            "notification-icon type-" + notification.type;
-
-        const icon = document.createElement("i");
-
-        icon.setAttribute(
-            "data-lucide",
-            getNotificationIcon(notification.type)
-        );
-
-        iconContainer.appendChild(icon);
-
-
-        // Information
-        const content = document.createElement("div");
-
-        content.className = "notification-content";
-
-        const title = document.createElement("h4");
-        title.textContent = notification.title;
-
-        const description = document.createElement("p");
-        description.textContent = notification.message;
-
-        const time = document.createElement("span");
-        time.className = "notification-time";
-        time.textContent = notification.time;
-
-        content.append(title, description, time);
-
-
-        // Actions
-        const actions = document.createElement("div");
-
-        actions.className = "notification-actions";
-
-        const readButton = document.createElement("button");
-
-        readButton.className = "notification-action";
-        readButton.type = "button";
-
-        readButton.title = notification.read
-            ? "Mark as unread"
-            : "Mark as read";
-
-        readButton.dataset.action = "toggle";
-        readButton.dataset.id = notification.id;
-
-        const readIcon = document.createElement("i");
-
-        readIcon.setAttribute(
-            "data-lucide",
-            notification.read ? "mail" : "mail-open"
-        );
-
-        readButton.appendChild(readIcon);
-
-
-        const deleteButton = document.createElement("button");
-
-        deleteButton.className = "notification-action";
-        deleteButton.type = "button";
-
-        deleteButton.title = "Delete notification";
-
-        deleteButton.dataset.action = "delete";
-        deleteButton.dataset.id = notification.id;
-
-        const deleteIcon = document.createElement("i");
-
-        deleteIcon.setAttribute("data-lucide", "trash-2");
-
-        deleteButton.appendChild(deleteIcon);
-
-        actions.append(readButton, deleteButton);
-
-        item.append(iconContainer, content, actions);
-
-        notificationList.appendChild(item);
-    });
-
     updateStatistics();
-    refreshNotificationIcons();
+
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
 }
 
 
@@ -378,27 +462,23 @@ function updateStatistics() {
 
     const read = total - unread;
 
-    document.getElementById("totalNotifications").textContent = total;
+    const totalElement =
+        document.getElementById("totalNotifications");
 
-    document.getElementById("unreadNotifications").textContent = unread;
+    const unreadElement =
+        document.getElementById("unreadNotifications");
 
-    document.getElementById("readNotifications").textContent = read;
+    const readElement =
+        document.getElementById("readNotifications");
+
+    if (totalElement) totalElement.textContent = total;
+    if (unreadElement) unreadElement.textContent = unread;
+    if (readElement) readElement.textContent = read;
 }
 
 
 // ==========================================
-// 8. REFRESH LUCIDE ICONS
-// ==========================================
-
-function refreshNotificationIcons() {
-    if (window.lucide) {
-        window.lucide.createIcons();
-    }
-}
-
-
-// ==========================================
-// 9. MARK ONE NOTIFICATION READ / UNREAD
+// 8. MARK ONE NOTIFICATION READ / UNREAD
 // ==========================================
 
 async function toggleNotificationRead(notificationId) {
@@ -420,9 +500,13 @@ async function toggleNotificationRead(notificationId) {
             }
         );
 
-        notification.read = result.data.notification.is_read;
+        notification.read = convertReadStatus(
+            result.data?.notification?.is_read
+        );
 
         displayNotifications();
+
+        window.refreshNotificationCount?.();
 
     } catch (error) {
         console.error("Notification update error:", error);
@@ -432,7 +516,7 @@ async function toggleNotificationRead(notificationId) {
 
 
 // ==========================================
-// 10. DELETE NOTIFICATION
+// 9. DELETE NOTIFICATION
 // ==========================================
 
 async function deleteNotification(notificationId) {
@@ -442,19 +526,15 @@ async function deleteNotification(notificationId) {
 
     if (!notification) return;
 
-    const confirmed = confirm(
-        "Are you sure you want to delete this notification?"
-    );
-
-    if (!confirmed) return;
+    if (!confirm("Are you sure you want to delete this notification?")) {
+        return;
+    }
 
     try {
         await notificationApiRequest(
             "DELETE",
             "",
-            {
-                id: notificationId
-            }
+            { id: notificationId }
         );
 
         notifications = notifications.filter(
@@ -462,6 +542,8 @@ async function deleteNotification(notificationId) {
         );
 
         displayNotifications();
+
+        window.refreshNotificationCount?.();
 
     } catch (error) {
         console.error("Notification delete error:", error);
@@ -471,7 +553,7 @@ async function deleteNotification(notificationId) {
 
 
 // ==========================================
-// 11. MARK ALL AS READ
+// 10. MARK ALL NOTIFICATIONS AS READ
 // ==========================================
 
 async function markAllNotificationsAsRead() {
@@ -495,6 +577,8 @@ async function markAllNotificationsAsRead() {
 
         displayNotifications();
 
+        window.refreshNotificationCount?.();
+
     } catch (error) {
         console.error("Mark all as read error:", error);
         alert(error.message);
@@ -502,6 +586,46 @@ async function markAllNotificationsAsRead() {
     } finally {
         button.disabled = false;
     }
+}
+
+
+// ==========================================
+// 11. NOTIFICATION CLICK NAVIGATION
+// ==========================================
+
+async function openRelatedRequest(link) {
+    const requestId = Number(link.dataset.requestId);
+
+    if (!Number.isSafeInteger(requestId) || requestId <= 0) {
+        window.location.assign(link.href);
+        return;
+    }
+
+    const notification = notifications.find(
+        item => item.relatedRequestId === requestId
+    );
+
+    if (notification && !notification.read) {
+        try {
+            await notificationApiRequest(
+                "PUT",
+                "/read",
+                {
+                    notification_id: notification.id,
+                    is_read: true
+                }
+            );
+
+            notification.read = true;
+
+            window.refreshNotificationCount?.();
+
+        } catch (error) {
+            console.error("Could not mark notification as read:", error);
+        }
+    }
+
+    window.location.assign(link.href);
 }
 
 
@@ -522,8 +646,25 @@ function setupNotificationEvents() {
     const markAllButton =
         document.getElementById("markAllRead");
 
+    if (!notificationList ||
+        !notificationFilter ||
+        !notificationType ||
+        !markAllButton) {
+        console.error("Notification page elements are missing.");
+        return;
+    }
 
     notificationList.addEventListener("click", event => {
+
+        const requestLink = event.target.closest(
+            "a[data-request-id]"
+        );
+
+        if (requestLink) {
+            event.preventDefault();
+            openRelatedRequest(requestLink);
+            return;
+        }
 
         const button = event.target.closest("button[data-action]");
 
@@ -542,18 +683,15 @@ function setupNotificationEvents() {
         }
     });
 
-
     markAllButton.addEventListener(
         "click",
         markAllNotificationsAsRead
     );
 
-
     notificationFilter.addEventListener(
         "change",
         displayNotifications
     );
-
 
     notificationType.addEventListener(
         "change",
@@ -563,7 +701,30 @@ function setupNotificationEvents() {
 
 
 // ==========================================
-// 13. INITIALIZE PAGE
+// 13. AUTOMATIC REFRESH
+// ==========================================
+
+function startNotificationRefresh() {
+    stopNotificationRefresh();
+
+    notificationRefreshTimer = setInterval(() => {
+        if (!document.hidden) {
+            loadNotifications(false);
+        }
+    }, NOTIFICATION_REFRESH_INTERVAL);
+}
+
+
+function stopNotificationRefresh() {
+    if (notificationRefreshTimer !== null) {
+        clearInterval(notificationRefreshTimer);
+        notificationRefreshTimer = null;
+    }
+}
+
+
+// ==========================================
+// 14. INITIALIZE NOTIFICATIONS PAGE
 // ==========================================
 
 async function initializeNotificationsPage() {
@@ -571,25 +732,19 @@ async function initializeNotificationsPage() {
 
     setupNotificationEvents();
 
-    try {
-        await loadNotifications();
+    await loadNotifications();
 
-    } catch (error) {
-        console.error(
-            "Notifications initialization failed:",
-            error
-        );
-
-        const notificationList =
-            document.getElementById("notificationList");
-
-        if (notificationList) {
-            notificationList.textContent =
-                "Unable to load notifications: " + error.message;
-        }
-    }
+    startNotificationRefresh();
 }
 
 
-// Start the page
+// Stop polling when leaving the page.
+window.addEventListener(
+    "pagehide",
+    stopNotificationRefresh,
+    { once: true }
+);
+
+
+// Start the page.
 initializeNotificationsPage();

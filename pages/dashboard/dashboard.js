@@ -2,6 +2,7 @@
 /* ==========================================
    UFMS DASHBOARD
    Loads real data from the PHP backend
+   Supports role-based dashboard visibility
 ========================================== */
 
 const DASHBOARD_API_URL = "https://ufms-pl4j.onrender.com/api/dashboard";
@@ -10,6 +11,7 @@ const dashboardContent = document.querySelector("#page-content");
 
 let dashboardData = null;
 let maintenanceRequests = [];
+let dashboardRole = null;
 
 
 /* ==========================================
@@ -47,11 +49,16 @@ function formatDashboardDate(value) {
 }
 
 function getRequestId(request) {
-    return request.request_number ??
-        request.request_code ??
+    return request.request_code ??
+        request.request_number ??
         request.request_id ??
         request.id ??
         "—";
+}
+
+// Use the actual database ID when opening request details.
+function getRequestDatabaseId(request) {
+    return request.id ?? null;
 }
 
 function getRequestTitle(request) {
@@ -130,6 +137,24 @@ async function loadDashboardData() {
             throw new Error("Dashboard statistics were not returned.");
         }
 
+        // The backend is the trusted source of the user's role.
+        const allowedRoles = [
+            "admin",
+            "staff",
+            "student",
+            "faculty"
+        ];
+
+        dashboardRole = String(result.role ?? "")
+            .trim()
+            .toLowerCase();
+
+        if (!allowedRoles.includes(dashboardRole)) {
+            throw new Error(
+                "Your account role could not be verified. Please log in again."
+            );
+        }
+
         dashboardData = result.statistics;
 
         maintenanceRequests = Array.isArray(result.recent_requests)
@@ -146,6 +171,7 @@ async function loadDashboardData() {
                 <div class="empty-state">
                     <h3>Unable to load dashboard</h3>
                     <p>${escapeHTML(error.message)}</p>
+
                     <button type="button"
                             class="welcome-button"
                             id="retryDashboard">
@@ -157,6 +183,73 @@ async function loadDashboardData() {
 
         document.querySelector("#retryDashboard")
             ?.addEventListener("click", loadDashboardData);
+    }
+}
+
+
+/* ==========================================
+   ROLE-BASED DASHBOARD VISIBILITY
+========================================== */
+
+function applyDashboardRole() {
+    const isAdmin = dashboardRole === "admin";
+    const isStaff = dashboardRole === "staff";
+
+    // Only administrators can see the total staff statistic.
+    const staffStatCard = document.querySelector("#staffStatCard");
+
+    if (staffStatCard) {
+        staffStatCard.hidden = !isAdmin;
+    }
+
+    // Maintenance staff cannot submit new problem reports.
+    const reportProblemButton = document.querySelector(
+        "#reportProblemButton"
+    );
+
+    if (reportProblemButton) {
+        reportProblemButton.hidden = isStaff;
+    }
+
+    // Only administrators can see administrative quick actions.
+    const quickActionsSection = document.querySelector(
+        "#quickActionsSection"
+    );
+
+    if (quickActionsSection) {
+        quickActionsSection.hidden = !isAdmin;
+    }
+
+    // Change the request heading according to the user's role.
+    const requestsHeading = document.querySelector("#requestsHeading");
+    const requestsDescription = document.querySelector(
+        "#requestsDescription"
+    );
+
+    const viewRequestsLink = document.querySelector("#viewRequestsLink");
+
+    if (requestsHeading && requestsDescription) {
+        if (isAdmin) {
+            requestsHeading.textContent = "Recent Maintenance Requests";
+            requestsDescription.textContent =
+                "Latest reported facility problems";
+
+        } else if (isStaff) {
+            requestsHeading.textContent = "My Assigned Requests";
+            requestsDescription.textContent =
+                "Maintenance requests assigned to you";
+
+        } else {
+            requestsHeading.textContent = "My Maintenance Requests";
+            requestsDescription.textContent =
+                "Maintenance problems you have reported";
+        }
+    }
+
+    // The destination page should also enforce role permissions.
+    // Hide the link for non-administrators if their page is restricted.
+    if (viewRequestsLink) {
+        viewRequestsLink.hidden = false;
     }
 }
 
@@ -181,7 +274,8 @@ function renderDashboard() {
                     </p>
 
                     <a href="../report-problem/report-problem.html"
-                       class="welcome-button">
+                       class="welcome-button"
+                       id="reportProblemButton">
                         <i data-lucide="plus-circle"></i>
                         Report a Problem
                     </a>
@@ -216,7 +310,7 @@ function renderDashboard() {
                         </div>
                     </div>
 
-                    <div class="stat-card">
+                    <div class="stat-card" id="staffStatCard">
                         <div>
                             <div class="stat-label">Total Staff</div>
                             <div class="stat-number" id="totalStaff">0</div>
@@ -235,7 +329,7 @@ function renderDashboard() {
                             <div class="stat-label">Total Requests</div>
                             <div class="stat-number" id="totalRequests">0</div>
                             <span class="stat-note">
-                                All maintenance reports
+                                Maintenance reports visible to you
                             </span>
                         </div>
 
@@ -347,12 +441,18 @@ function renderDashboard() {
 
                 <div class="section-heading">
                     <div>
-                        <h3>Recent Maintenance Requests</h3>
-                        <p>Latest reported facility problems</p>
+                        <h3 id="requestsHeading">
+                            Recent Maintenance Requests
+                        </h3>
+
+                        <p id="requestsDescription">
+                            Latest reported facility problems
+                        </p>
                     </div>
 
                     <a href="../maintenance-requests/maintenance-requests.html"
-                       class="text-link">
+                       class="text-link"
+                       id="viewRequestsLink">
                         View All Requests →
                     </a>
                 </div>
@@ -411,7 +511,7 @@ function renderDashboard() {
             </section>
 
 
-            <section class="dashboard-section">
+            <section class="dashboard-section" id="quickActionsSection">
 
                 <div class="section-heading">
                     <div>
@@ -483,6 +583,8 @@ function renderDashboard() {
         });
     }
 
+    applyDashboardRole();
+
     renderDashboardStatistics();
     renderActivityChart();
     renderStatusChart();
@@ -553,7 +655,10 @@ function renderActivityChart() {
                      style="height:${height}%; background:${item.color}"
                      title="${escapeHTML(item.name)}: ${item.value}">
                 </div>
-                <span class="chart-month">${escapeHTML(item.name)}</span>
+
+                <span class="chart-month">
+                    ${escapeHTML(item.name)}
+                </span>
             </div>
         `;
     }).join("");
@@ -566,7 +671,11 @@ function renderActivityChart() {
 
 function renderStatusChart() {
     const values = getChartValues();
-    const total = values.reduce((sum, item) => sum + item.value, 0);
+
+    const total = values.reduce(
+        (sum, item) => sum + item.value,
+        0
+    );
 
     const chartTotal = document.querySelector("#chartTotal");
     const statusDonut = document.querySelector("#statusDonut");
@@ -598,8 +707,10 @@ function renderStatusChart() {
             <span class="status-name">
                 <span class="legend-dot"
                       style="background:${item.color}"></span>
+
                 ${escapeHTML(item.name)}
             </span>
+
             <strong>${item.value}</strong>
         </div>
     `).join("");
@@ -646,15 +757,23 @@ function renderRequestsTable() {
                 </td>
             </tr>
         `;
+
         return;
     }
 
     tableBody.innerHTML = filteredRequests.slice(0, 10).map(request => {
         const id = getRequestId(request);
+        const databaseId = getRequestDatabaseId(request);
+
         const status = normalizeStatus(request.status);
         const priority = String(request.priority ?? "Normal");
+
         const statusClass = getStatusClass(status);
         const priorityClass = priority.toLowerCase();
+
+        const detailsLink = databaseId !== null
+            ? `../request-details/request-details.html?id=${encodeURIComponent(databaseId)}`
+            : "#";
 
         return `
             <tr>
@@ -670,7 +789,9 @@ function renderRequestsTable() {
                     </span>
                 </td>
 
-                <td>${escapeHTML(getBuildingName(request))}</td>
+                <td>
+                    ${escapeHTML(getBuildingName(request))}
+                </td>
 
                 <td>
                     <span class="priority-${escapeHTML(priorityClass)}">
@@ -684,13 +805,20 @@ function renderRequestsTable() {
                     </span>
                 </td>
 
-                <td>${formatDashboardDate(getRequestDate(request))}</td>
+                <td>
+                    ${formatDashboardDate(getRequestDate(request))}
+                </td>
 
                 <td>
-                    <a href="../request-details/request-details.html?id=${encodeURIComponent(id)}"
-                       class="view-request">
-                        View
-                    </a>
+                    ${databaseId !== null
+                ? `
+                                <a href="${detailsLink}"
+                                   class="view-request">
+                                    View
+                                </a>
+                            `
+                : `<span>Unavailable</span>`
+            }
                 </td>
             </tr>
         `;

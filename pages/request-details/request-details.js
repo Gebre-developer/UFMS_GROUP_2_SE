@@ -7,6 +7,7 @@
 const REQUEST_DETAILS_API = `${AUTH_CONFIG.apiBaseUrl}/api`;
 
 let currentRequest = null;
+let currentHistory = [];
 
 
 // =====================================
@@ -111,6 +112,29 @@ function formatDate(dateValue) {
 }
 
 
+// Format history date and time.
+function formatDateTime(dateValue) {
+    if (!dateValue) {
+        return "Date not available";
+    }
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Date not available";
+    }
+
+    return date.toLocaleString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+
+// Safely display values received from the backend.
 function escapeDetailsHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => {
         const characters = {
@@ -142,10 +166,12 @@ function getAvailableStatusOptions(request) {
         pending: [
             { value: "rejected", label: "Rejected" }
         ],
+
         approved: [
             { value: "in_progress", label: "In Progress" },
             { value: "rejected", label: "Rejected" }
         ],
+
         in_progress: [
             { value: "completed", label: "Completed" },
             { value: "rejected", label: "Rejected" }
@@ -156,6 +182,7 @@ function getAvailableStatusOptions(request) {
         approved: [
             { value: "in_progress", label: "In Progress" }
         ],
+
         in_progress: [
             { value: "completed", label: "Completed" }
         ]
@@ -174,7 +201,7 @@ function getAvailableStatusOptions(request) {
 
 
 // =====================================
-// 5. LOAD REQUEST DETAILS
+// 5. LOAD REQUEST DETAILS AND HISTORY
 // =====================================
 
 async function loadRequestDetails() {
@@ -199,19 +226,25 @@ async function loadRequestDetails() {
     `;
 
     try {
-        const result = await requestDetailsApi("/maintenance-requests");
-
-        const requests = result.data?.requests || [];
-
-        currentRequest = requests.find(request =>
-            String(request.id) === String(requestId) ||
-            String(request.request_code) === String(requestId)
+        /*
+         * Get one request and its progress history
+         * directly from the backend.
+         */
+        const result = await requestDetailsApi(
+            `/maintenance-requests/details?id=${encodeURIComponent(requestId)}`
         );
+
+        currentRequest = result.data?.request || null;
+
+        currentHistory = Array.isArray(result.data?.history)
+            ? result.data.history
+            : [];
 
         if (!currentRequest) {
             showRequestError(
                 "The requested maintenance record was not found or you do not have permission to view it."
             );
+
             return;
         }
 
@@ -239,6 +272,7 @@ function showRequestError(message) {
     mainContent.innerHTML = `
         <section class="details-card">
             <h3>Unable to Load Request</h3>
+
             <p>${escapeDetailsHTML(message)}</p>
         </section>
     `;
@@ -246,7 +280,69 @@ function showRequestError(message) {
 
 
 // =====================================
-// 7. DISPLAY REQUEST INFORMATION
+// 7. RENDER REAL PROGRESS HISTORY
+// =====================================
+
+function renderProgressHistory(history) {
+    if (!Array.isArray(history) || history.length === 0) {
+        return `
+            <p class="history-empty">
+                No progress history has been recorded yet.
+            </p>
+        `;
+    }
+
+    return history.map(event => {
+        const eventType = String(event.event_type || "").toLowerCase();
+
+        let title = "Request Updated";
+
+        if (eventType === "submitted") {
+            title = "Request Submitted";
+        } else if (eventType === "assigned") {
+            title = "Request Assigned";
+        } else if (eventType === "status_changed") {
+            title = `Status Changed: ${formatStatus(event.new_status)}`;
+        }
+
+        const description = event.description ||
+            "No additional information provided.";
+
+        const actor =
+            event.actor_name ||
+            event.actor_full_name ||
+            event.full_name ||
+            "System";
+
+        return `
+            <div class="timeline-item">
+
+                <span class="timeline-dot"></span>
+
+                <strong>
+                    ${escapeDetailsHTML(title)}
+                </strong>
+
+                <p>
+                    ${escapeDetailsHTML(description)}
+                </p>
+
+                <small>
+                    ${escapeDetailsHTML(formatDateTime(event.created_at))}
+                </small>
+
+                <small class="history-actor">
+                    By: ${escapeDetailsHTML(actor)}
+                </small>
+
+            </div>
+        `;
+    }).join("");
+}
+
+
+// =====================================
+// 8. DISPLAY REQUEST INFORMATION
 // =====================================
 
 function displayRequest(request) {
@@ -299,28 +395,40 @@ function displayRequest(request) {
 
     const optionsHTML = statusOptions.map(option => `
         <option value="${option.value}">
-            ${option.label}
+            ${escapeDetailsHTML(option.label)}
         </option>
     `).join("");
 
     const statusSection = canUpdateStatus ? `
         <section class="details-card">
+
             <h3>Update Request</h3>
 
             ${statusOptions.length ? `
                 <div class="form-group">
-                    <label for="newStatus">Change Status</label>
+
+                    <label for="newStatus">
+                        Change Status
+                    </label>
 
                     <select class="form-control" id="newStatus">
-                        <option value="">Select New Status</option>
+
+                        <option value="">
+                            Select New Status
+                        </option>
+
                         ${optionsHTML}
+
                     </select>
+
                 </div>
 
                 <div class="details-actions">
+
                     <button class="btn btn-primary" id="updateStatus">
                         Update Status
                     </button>
+
                 </div>
             ` : `
                 <p>
@@ -328,105 +436,140 @@ function displayRequest(request) {
                 </p>
             `}
 
-            <p id="updateMessage"
-                style="margin-top: 12px; font-size: 13px;">
-            </p>
+            <p id="updateMessage" class="update-message"></p>
+
         </section>
     ` : "";
 
     mainContent.innerHTML = `
+
         <div class="request-heading">
+
             <div>
-                <h2>${escapeDetailsHTML(request.title || "Maintenance Request")}</h2>
+
+                <h2>
+                    ${escapeDetailsHTML(request.title || "Maintenance Request")}
+                </h2>
 
                 <p class="request-id">
                     Request ID: ${escapeDetailsHTML(requestCode)}
                 </p>
+
             </div>
 
             <span class="request-status ${getStatusClass(request.status)}">
                 ${escapeDetailsHTML(status)}
             </span>
+
         </div>
+
 
         <div class="details-container">
 
             <div>
 
+                <!-- REQUEST INFORMATION -->
+
                 <section class="details-card">
+
                     <h3>Request Information</h3>
 
                     <div class="info-grid">
 
                         <div class="info-item">
+
                             <small>Building</small>
-                            <strong>${escapeDetailsHTML(building)}</strong>
+
+                            <strong>
+                                ${escapeDetailsHTML(building)}
+                            </strong>
+
                         </div>
 
+
                         <div class="info-item">
+
                             <small>Location</small>
-                            <strong>${escapeDetailsHTML(request.location || "Not provided")}</strong>
+
+                            <strong>
+                                ${escapeDetailsHTML(request.location || "Not provided")}
+                            </strong>
+
                         </div>
 
+
                         <div class="info-item">
+
                             <small>Category</small>
-                            <strong>${escapeDetailsHTML(request.category || "Not provided")}</strong>
+
+                            <strong>
+                                ${escapeDetailsHTML(request.category || "Not provided")}
+                            </strong>
+
                         </div>
 
+
                         <div class="info-item">
+
                             <small>Submitted Date</small>
-                            <strong>${escapeDetailsHTML(submitted)}</strong>
+
+                            <strong>
+                                ${escapeDetailsHTML(submitted)}
+                            </strong>
+
                         </div>
 
+
                         <div class="info-item">
+
                             <small>Priority</small>
 
                             <strong>
-                                <span class="request-priority priority-${escapeDetailsHTML(String(request.priority || "medium").toLowerCase())}">
+
+                                <span class="request-priority priority-${escapeDetailsHTML(
+        String(request.priority || "medium").toLowerCase()
+    )}">
+
                                     ${escapeDetailsHTML(priority)}
+
                                 </span>
+
                             </strong>
+
                         </div>
 
                     </div>
+
                 </section>
 
 
+                <!-- PROBLEM DESCRIPTION -->
+
                 <section class="details-card">
+
                     <h3>Problem Description</h3>
 
                     <p class="request-description">
-                        ${escapeDetailsHTML(request.description || "No description provided.")}
+                        ${escapeDetailsHTML(
+        request.description || "No description provided."
+    )}
                     </p>
+
                 </section>
 
 
+                <!-- DATABASE PROGRESS HISTORY -->
+
                 <section class="details-card">
+
                     <h3>Progress History</h3>
 
                     <div class="timeline">
 
-                        <div class="timeline-item">
-                            <span class="timeline-dot"></span>
-
-                            <strong>Request Submitted</strong>
-
-                            <p>The maintenance request was created.</p>
-
-                            <small>${escapeDetailsHTML(submitted)}</small>
-                        </div>
-
-                        <div class="timeline-item">
-                            <span class="timeline-dot"></span>
-
-                            <strong>Current Status</strong>
-
-                            <p>${escapeDetailsHTML(status)}</p>
-
-                            <small>Current status from the database</small>
-                        </div>
+                        ${renderProgressHistory(currentHistory)}
 
                     </div>
+
                 </section>
 
             </div>
@@ -434,35 +577,66 @@ function displayRequest(request) {
 
             <div>
 
+                <!-- REPORTER INFORMATION -->
+
                 <section class="details-card">
+
                     <h3>Reported By</h3>
 
                     <div class="info-item">
+
                         <small>Full Name</small>
-                        <strong>${escapeDetailsHTML(reporter)}</strong>
+
+                        <strong>
+                            ${escapeDetailsHTML(reporter)}
+                        </strong>
+
                     </div>
 
-                    <div class="info-item" style="margin-top: 15px;">
+
+                    <div class="info-item reporter-email">
+
                         <small>Email Address</small>
-                        <strong>${escapeDetailsHTML(email)}</strong>
+
+                        <strong>
+                            ${escapeDetailsHTML(email)}
+                        </strong>
+
                     </div>
+
                 </section>
 
 
+                <!-- ASSIGNED STAFF -->
+
                 <section class="details-card">
+
                     <h3>Assigned Maintenance Staff</h3>
 
                     <div class="staff-box">
+
                         <div class="staff-avatar">
+
                             ${escapeDetailsHTML(getInitials(staff))}
+
                         </div>
 
                         <div class="staff-info">
-                            <strong>${escapeDetailsHTML(staff)}</strong>
-                            <small>${escapeDetailsHTML(staffRole)}</small>
+
+                            <strong>
+                                ${escapeDetailsHTML(staff)}
+                            </strong>
+
+                            <small>
+                                ${escapeDetailsHTML(staffRole)}
+                            </small>
+
                         </div>
+
                     </div>
+
                 </section>
+
 
                 ${statusSection}
 
@@ -480,7 +654,7 @@ function displayRequest(request) {
 
 
 // =====================================
-// 8. GET STAFF INITIALS
+// 9. GET STAFF INITIALS
 // =====================================
 
 function getInitials(name) {
@@ -498,7 +672,7 @@ function getInitials(name) {
 
 
 // =====================================
-// 9. UPDATE REQUEST STATUS
+// 10. UPDATE REQUEST STATUS
 // =====================================
 
 async function updateRequestStatus() {
@@ -535,13 +709,17 @@ async function updateRequestStatus() {
     try {
         await requestDetailsApi("/maintenance-requests/status", {
             method: "PUT",
+
             body: JSON.stringify({
                 request_id: Number(currentRequest.id),
                 status: newStatus
             })
         });
 
-        // Fetch the latest saved record from the backend.
+        /*
+         * Reload the request and its history.
+         * The new event will appear in the timeline.
+         */
         await loadRequestDetails();
 
         const successMessage = document.getElementById("updateMessage");
@@ -568,7 +746,7 @@ async function updateRequestStatus() {
 
 
 // =====================================
-// 10. START PAGE
+// 11. START PAGE
 // =====================================
 
 loadRequestDetails();

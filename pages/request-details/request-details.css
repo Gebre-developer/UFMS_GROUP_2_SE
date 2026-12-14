@@ -1,4 +1,7 @@
-/* Main request details layout */
+/* =====================================
+   MAIN REQUEST DETAILS LAYOUT
+===================================== */
+
 .details-container {
     display: grid;
     grid-template-columns: 2fr 1fr;
@@ -21,7 +24,11 @@
     margin-bottom: 18px;
 }
 
-/* Request heading */
+
+/* =====================================
+   REQUEST HEADING
+===================================== */
+
 .request-heading {
     display: flex;
     justify-content: space-between;
@@ -41,7 +48,11 @@
     font-size: 13px;
 }
 
-/* Status labels */
+
+/* =====================================
+   STATUS LABELS
+===================================== */
+
 .request-status,
 .request-priority {
     display: inline-block;
@@ -66,6 +77,11 @@
     color: #16834c;
 }
 
+.status-rejected {
+    background: #ffe8e8;
+    color: #c0392b;
+}
+
 .priority-high {
     background: #ffe8e8;
     color: #c0392b;
@@ -81,11 +97,19 @@
     color: #16834c;
 }
 
-/* Information grid */
+
+/* =====================================
+   REQUEST INFORMATION GRID
+===================================== */
+
 .info-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 20px;
+}
+
+.info-item {
+    min-width: 0;
 }
 
 .info-item small {
@@ -98,16 +122,35 @@
 .info-item strong {
     color: var(--heading-color);
     font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
-/* Description */
+
+/* =====================================
+   PROBLEM DESCRIPTION
+===================================== */
+
 .request-description {
     color: var(--text-color);
     line-height: 1.7;
     font-size: 14px;
+    overflow-wrap: anywhere;
 }
 
-/* Staff information */
+
+/* =====================================
+   REPORTER INFORMATION
+===================================== */
+
+.reporter-email {
+    margin-top: 15px;
+}
+
+
+/* =====================================
+   ASSIGNED STAFF INFORMATION
+===================================== */
+
 .staff-box {
     display: flex;
     align-items: center;
@@ -117,6 +160,7 @@
 .staff-avatar {
     width: 45px;
     height: 45px;
+    flex-shrink: 0;
     border-radius: 50%;
     background: #e5f0f1;
     color: var(--primary-color);
@@ -137,7 +181,11 @@
     font-size: 12px;
 }
 
-/* Timeline */
+
+/* =====================================
+   PROGRESS HISTORY TIMELINE
+===================================== */
+
 .timeline {
     position: relative;
     padding-left: 28px;
@@ -174,6 +222,7 @@
 .timeline-item p {
     color: var(--text-color);
     font-size: 13px;
+    line-height: 1.6;
     margin-top: 5px;
 }
 
@@ -184,7 +233,22 @@
     margin-top: 5px;
 }
 
-/* Actions */
+.history-empty {
+    color: var(--muted-color);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.history-actor {
+    color: var(--text-color) !important;
+    font-weight: 500;
+}
+
+
+/* =====================================
+   STATUS UPDATE ACTIONS
+===================================== */
+
 .details-actions {
     display: flex;
     gap: 10px;
@@ -198,13 +262,57 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-small);
     background: var(--white-color);
+    color: var(--text-color);
 }
 
 .details-actions button {
     cursor: pointer;
 }
 
-/* Responsive */
+.details-actions button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    color: var(--heading-color);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form-control {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-small);
+    background: var(--white-color);
+    color: var(--text-color);
+    outline: none;
+}
+
+.form-control:focus,
+.details-actions select:focus {
+    border-color: var(--primary-color);
+}
+
+.update-message {
+    margin-top: 12px;
+    color: var(--text-color);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
+
 @media (max-width: 900px) {
     .details-container {
         grid-template-columns: 1fr;
@@ -218,5 +326,17 @@
 
     .details-card {
         padding: 16px;
+    }
+
+    .request-heading h2 {
+        font-size: 19px;
+    }
+
+    .timeline {
+        padding-left: 20px;
+    }
+
+    .timeline-item {
+        padding-left: 18px;
     }
 }
