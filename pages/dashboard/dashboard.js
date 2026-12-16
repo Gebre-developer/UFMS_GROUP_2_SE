@@ -449,12 +449,6 @@ function renderDashboard() {
                             Latest reported facility problems
                         </p>
                     </div>
-
-                    <a href="../maintenance-requests/maintenance-requests.html"
-                       class="text-link"
-                       id="viewRequestsLink">
-                        View All Requests →
-                    </a>
                 </div>
 
                 <div class="table-card">

@@ -14,7 +14,7 @@ and communication with the PHP backend.
 // =====================================
 
 const AUTH_CONFIG = {
-    apiBaseUrl: "https://ufms-pl4j.onrender.com",
+    apiBaseUrl: "http://localhost:8000",
 
     endpoints: {
         login: "/api/auth/login",

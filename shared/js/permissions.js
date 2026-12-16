@@ -98,12 +98,6 @@ const PAGE_PERMISSIONS = {
         PERMISSIONS.REPORT_CREATE
     ],
 
-    "maintenance-requests": [
-        PERMISSIONS.REQUEST_VIEW_OWN,
-        PERMISSIONS.REQUEST_VIEW_ASSIGNED,
-        PERMISSIONS.REQUEST_VIEW_ALL
-    ],
-
     "request-details": [
         PERMISSIONS.REQUEST_VIEW_OWN,
         PERMISSIONS.REQUEST_VIEW_ASSIGNED,

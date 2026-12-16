@@ -26,13 +26,6 @@ const navigationItems = [
                 permission: PERMISSIONS.BUILDINGS_VIEW
             },
             {
-                name: "Maintenance Requests",
-                icon: "🔧",
-                path: "maintenance-requests/maintenance-requests.html",
-                permission: null,
-                roles: ["student", "faculty", "staff", "admin"]
-            },
-            {
                 name: "Report Problem",
                 icon: "📝",
                 path: "report-problem/report-problem.html",
